@@ -106,6 +106,7 @@ constexpr float    PostGrabLiftRaise = 0.06f; // 合爪后 lift 继续抬高的�
 // 夹取完成后的对接高度 unit m
 constexpr float LiftDocking = Chassis::Config::Lift::chassisHeightToLiftPosition(0.299);
 
+constexpr float PrepareXThreshold     = 0.005f;
 constexpr float PrepareYThreshold     = 0.003f; // prepare 阶段允许的侧向误差 unit m
 constexpr float PrepareYawThreshold   = 2.0f;   // prepare 阶段允许的偏航误差 unit deg
 constexpr float PrepareLiftZThreshold = 0.005f; // prepare 阶段允许的 lift 高度误差 unit m

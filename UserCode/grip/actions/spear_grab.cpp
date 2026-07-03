@@ -240,7 +240,7 @@ void SpearGrab::retry(const chassis::Posture& end_pos)
 
     if (state_ == State::Done)
         state_ = State::Idle;
-    failed_ = false;
+    failed_  = false;
     end_pos_ = end_pos;
 
     // Retry 只执行“已夹住后到末位置”的收尾段，因此全程保持合爪。
@@ -393,14 +393,19 @@ void SpearGrab::update()
         break;
     }
     case State::MovingToTarget:
+    {
+        const auto rel_pos = currentRelativeToTarget();
+
         // chassis 到达目标位后先合爪，避免行进中提前夹住矛头。
-        if (Chassis::ctrl->isTrajectoryFinished())
+        if (Chassis::ctrl->isTrajectoryFinished() &&
+            std::fabsf(rel_pos.x) < ::Grip::Config::SpearGrab::PrepareXThreshold)
         {
             ::Grip::grip->closeClaw();
             wait_state_since_ms_ = HAL_GetTick();
             state_               = State::WaitingClawClose;
         }
         break;
+    }
     case State::WaitingClawClose:
         if (HAL_GetTick() - wait_state_since_ms_ >= ::Grip::Config::SpearGrab::ClawCloseDelayMs)
         {
