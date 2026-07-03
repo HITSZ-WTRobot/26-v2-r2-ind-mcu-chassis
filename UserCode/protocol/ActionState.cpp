@@ -23,7 +23,7 @@ namespace
 constexpr uint32_t       ActionStateUpdatePeriodMs = 20U;
 constexpr osThreadAttr_t ActionStateTaskAttr{
     .name       = "action-state",
-    .stack_size = 256U * sizeof(uint32_t),
+    .stack_size = 512U * sizeof(uint32_t),
     .priority   = osPriorityLow,
 };
 
@@ -34,7 +34,7 @@ StepStatus currentStepStatus()
     if constexpr (!ProjectParts::EnableStepAction)
         return StepStatus::Idle;
 
-    auto& step          = Action::Step::inst();
+    auto& step         = Action::Step::inst();
     auto& up_r1_switch = Action::UpR1Switch::inst();
 
     if (step.isRunning() || up_r1_switch.isRunning())
