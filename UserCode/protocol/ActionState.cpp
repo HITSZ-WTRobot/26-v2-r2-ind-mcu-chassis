@@ -6,6 +6,7 @@
 #include "ActionState.hpp"
 
 #include "chassis/actions/Step.hpp"
+#include "chassis/actions/UpR1Switch.hpp"
 #include "chassis/chassis.hpp"
 #include "cmsis_os2.h"
 #include "device.hpp"
@@ -33,12 +34,13 @@ StepStatus currentStepStatus()
     if constexpr (!ProjectParts::EnableStepAction)
         return StepStatus::Idle;
 
-    auto& step = Action::Step::inst();
+    auto& step          = Action::Step::inst();
+    auto& up_r1_switch = Action::UpR1Switch::inst();
 
-    if (step.isRunning())
+    if (step.isRunning() || up_r1_switch.isRunning())
         return StepStatus::Running;
 
-    if (step.isFinished())
+    if (step.isFinished() || up_r1_switch.isFinished())
         return StepStatus::Done;
 
     return StepStatus::Idle;

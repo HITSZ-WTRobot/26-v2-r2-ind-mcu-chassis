@@ -419,8 +419,6 @@ void handleCommand(const Frame& frame)
         if constexpr (!ProjectParts::EnableStepAction)
             break;
 
-        ensureMasterControl();
-
         const chassis::Posture  stepTarget = read_posture(0);
         const uint16_t          dir        = read_u16(&data[6]);
         Action::Step::Direction direction;
@@ -431,6 +429,14 @@ void handleCommand(const Frame& frame)
         else
             break;
 
+        if (Action::UpR1Switch::inst().isRunning())
+        {
+            reportStepBusy();
+            break;
+        }
+
+        ensureMasterControl();
+
         Action::Step::inst().upR1(stepTarget, direction);
         break;
     }
@@ -439,18 +445,29 @@ void handleCommand(const Frame& frame)
         if constexpr (!ProjectParts::EnableStepAction)
             break;
 
-        ensureMasterControl();
-
-        const uint16_t          dir = read_u16(&data[0]);
-        Action::Step::Direction direction;
+        const uint16_t dir = read_u16(&data[0]);
         if (dir == 0)
-            direction = Action::Step::Direction::Forward;
-        else if (dir == 1)
-            direction = Action::Step::Direction::Backward;
-        else
-            break;
+        {
+            if (Action::Step::inst().isRunning() || Action::UpR1Switch::inst().isRunning())
+            {
+                reportStepBusy();
+                break;
+            }
 
-        Action::Step::inst().upR1_direct(direction);
+            ensureMasterControl();
+            Action::Step::inst().upR1_direct(Action::Step::Direction::Forward);
+        }
+        else if (dir == 1)
+        {
+            if (Action::Step::inst().isRunning() || Action::UpR1Switch::inst().isRunning())
+            {
+                reportStepBusy();
+                break;
+            }
+
+            ensureMasterControl();
+            Action::UpR1Switch::inst().start();
+        }
         break;
     }
     case PCCommand::TakeSpear:

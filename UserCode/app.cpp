@@ -6,6 +6,7 @@
 #include "can.h"
 #include "chassis/chassis.hpp"
 #include "chassis/actions/Step.hpp"
+#include "chassis/actions/UpR1Switch.hpp"
 #include "cmsis_os2.h"
 #include "connection.hpp"
 #include "device.hpp"
@@ -185,7 +186,10 @@ extern "C" void Init(void* argument)
         Grip::init();
 
     if constexpr (ProjectParts::EnableStepAction)
+    {
         (void)Action::Step::inst();
+        (void)Action::UpR1Switch::inst();
+    }
 
     if constexpr (ProjectParts::EnableGrip)
     {
