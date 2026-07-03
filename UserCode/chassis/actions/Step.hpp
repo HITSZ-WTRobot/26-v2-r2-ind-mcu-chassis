@@ -259,12 +259,14 @@ private:
     [[nodiscard]] bool yawPrepared() const;
     [[nodiscard]] bool yPrepared() const;
     [[nodiscard]] bool yDownPrepared() const;
-    [[nodiscard]] bool frontRetractTriggered() const;
-    [[nodiscard]] bool frontDeployTriggered() const;
-    [[nodiscard]] bool frontUngrounded() const;
-    [[nodiscard]] bool rearRetractTriggered() const;
-    [[nodiscard]] bool rearDeployTriggered() const;
-    [[nodiscard]] bool rearUngrounded() const;
+    [[nodiscard]] bool upFrontRetractTriggered() const;
+    [[nodiscard]] bool upFrontDeployTriggered() const;
+    bool               downFrontDeployTriggered() const;
+    [[nodiscard]] bool downFrontUngrounded() const;
+    [[nodiscard]] bool upRearRetractTriggered() const;
+    [[nodiscard]] bool upRearDeployTriggered() const;
+    bool               downRearDeployTriggered() const;
+    [[nodiscard]] bool downRearUngrounded() const;
 
     [[nodiscard]] chassis::Posture endXWithStepYaw() const;
 

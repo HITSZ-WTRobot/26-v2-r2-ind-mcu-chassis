@@ -86,7 +86,7 @@ bool Step::yDownPrepared() const
     return std::fabs(currentRelativeToStep().y) < StepPrepareDownYThreshold;
 }
 
-bool Step::frontRetractTriggered() const
+bool Step::upFrontRetractTriggered() const
 {
     if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)
     {
@@ -98,7 +98,7 @@ bool Step::frontRetractTriggered() const
     }
 }
 
-bool Step::frontDeployTriggered() const
+bool Step::upFrontDeployTriggered() const
 {
     if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)
     {
@@ -110,7 +110,19 @@ bool Step::frontDeployTriggered() const
     }
 }
 
-bool Step::frontUngrounded() const
+bool Step::downFrontDeployTriggered() const
+{
+    if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)
+    {
+        return !switches[1]->isTriggered();
+    }
+    else
+    {
+        return currentRelativeX() > -AbsWheelInnerEdgeX + 3 * SafeDistance;
+    }
+}
+
+bool Step::downFrontUngrounded() const
 {
     if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)
     {
@@ -122,7 +134,7 @@ bool Step::frontUngrounded() const
     }
 }
 
-bool Step::rearRetractTriggered() const
+bool Step::upRearRetractTriggered() const
 {
     if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)
     {
@@ -134,7 +146,7 @@ bool Step::rearRetractTriggered() const
     }
 }
 
-bool Step::rearDeployTriggered() const
+bool Step::upRearDeployTriggered() const
 {
     if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)
     {
@@ -145,8 +157,19 @@ bool Step::rearDeployTriggered() const
         return currentRelativeX() > AbsWheelOuterEdgeX + 3 * SafeDistance;
     }
 }
+bool Step::downRearDeployTriggered() const
+{
+    if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)
+    {
+        return !switches[3]->isTriggered();
+    }
+    else
+    {
+        return currentRelativeX() > AbsWheelOuterEdgeX + 3 * SafeDistance;
+    }
+}
 
-bool Step::rearUngrounded() const
+bool Step::downRearUngrounded() const
 {
     if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)
     {
@@ -747,7 +770,7 @@ void Step::update()
     case LiftState::Up2_WaitRetract:
         // TODO: 这里不应该这样扩大安全距离
         // 这里是判断前侧辅助轮有没有上台阶, 如果启用了行程开关，则使用行程开关判断
-        if (frontRetractTriggered())
+        if (upFrontRetractTriggered())
         {
             if (final_height_ == FinalHeight::R1 && Chassis::loc_ekf != nullptr)
             {
@@ -769,7 +792,7 @@ void Step::update()
     case LiftState::Up4_WaitDeploy:
         // 前轮已经完全登上
         // 通过部署在前腿后方的开关触发
-        if (frontDeployTriggered())
+        if (upFrontDeployTriggered())
         {
             if (!moveLift(front_, Position::StepTransitionUp, DeployLiftLimit))
                 return;
@@ -798,13 +821,13 @@ void Step::update()
             chassis_state_ == ChassisState::Down1_ApproachFrontAux)
             break;
 
-        if (frontUngrounded())
+        if (downFrontUngrounded())
         {
             // 离地判定, 前侧未触发
             front_->setGrounding(false);
         }
         // 前腿出去
-        if (frontDeployTriggered())
+        if (downFrontDeployTriggered())
         {
             if (!moveLift(front_, stepDownTransition2Position(), NoloadLimit))
                 return;
@@ -846,7 +869,7 @@ void Step::update()
         break;
     case LiftState::Up2_WaitRetract:
         // 后腿收起的条件是后腿侧行程开关被触发
-        if (rearRetractTriggered() &&
+        if (upRearRetractTriggered() &&
             (front_state_ == LiftState::Done || front_state_ == LiftState::Up6_WaitRestoreNormal))
         {
             if (!moveLift(rear_, LiftMin, NoloadLimit))
@@ -863,7 +886,7 @@ void Step::update()
         break;
     case LiftState::Up4_WaitDeploy:
         // 后轮已经完全登上
-        if (rearDeployTriggered())
+        if (upRearDeployTriggered())
         {
             if (!moveLift(rear_, Position::StepTransitionUp, DeployLiftLimit))
                 return;
@@ -900,12 +923,12 @@ void Step::update()
             chassis_state_ == ChassisState::Down1_ApproachFrontAux)
             break;
 
-        if (rearUngrounded())
+        if (downRearUngrounded())
         {
             // 离地判定
             rear_->setGrounding(false);
         }
-        if (rearDeployTriggered())
+        if (downRearDeployTriggered())
         {
             if (!moveLift(rear_, stepDownTransition2Position(), NoloadLimit))
                 return;

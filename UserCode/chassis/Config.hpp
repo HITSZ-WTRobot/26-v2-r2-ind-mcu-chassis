@@ -105,8 +105,8 @@ using Lift::LiftMin;
 constexpr float Normal                 = 0.008f;    // 行进默认保持高度 unit m
 constexpr float StepTransitionUp       = 0.006f;    // 上台阶过程中的过渡高度 unit m
 constexpr float StepTransitionDown     = 0.000f;    // 下台阶过程中的过渡高度 unit m
-constexpr float StepTransition2Down200 = 0.199f;    // 下 200 台阶
-constexpr float StepTransition2Down400 = 0.399f;    // 比 400mm 台阶略高 unit m
+constexpr float StepTransition2Down200 = 0.196f;    // 下 200 台阶
+constexpr float StepTransition2Down400 = 0.396f;    // 比 400mm 台阶略高 unit m
 constexpr float StepUp200              = 0.205f;    // 比 200mm 台阶略高 unit m
 constexpr float StepUp400              = 0.405f;    // 比 400mm 台阶略高 unit m
 constexpr float StepFinalLow           = Normal;    // 0x50..0x5F 台阶动作结束低底盘高度 unit m
