@@ -226,6 +226,44 @@ void SpearGrab::grab(const chassis::Posture& target_pos,
     osThreadFlagsSet(task_, FlagStart);
 }
 
+void SpearGrab::retry(const chassis::Posture& end_pos)
+{
+    // 若上次已结束，则允许复位到 Idle 重新启动一轮动作。
+    if (!canStart())
+    {
+        Diagnostics::SpearGrabAction::report(
+                diagnosticContext(),
+                isRunning() ? Diagnostics::SpearGrabAction::Reason::Busy
+                            : Diagnostics::SpearGrabAction::Reason::DependencyNotReady);
+        return;
+    }
+
+    if (state_ == State::Done)
+        state_ = State::Idle;
+    failed_ = false;
+    end_pos_ = end_pos;
+
+    // Retry 只执行“已夹住后到末位置”的收尾段，因此全程保持合爪。
+    ::Grip::grip->closeClaw();
+    if (!::Grip::grip->toDockingPose())
+    {
+        reportGripPlanFailure();
+        return;
+    }
+
+    if constexpr (ProjectParts::EnableLift)
+    {
+        Chassis::motion->liftAllTo(::Grip::Config::SpearGrab::LiftDocking,
+                                   Chassis::Config::Lift::OnloadLimit);
+    }
+
+    if (!setChassisTarget(end_pos_, Master::TrajectoryLinkMode::CurrentState))
+        return;
+
+    state_ = State::MovingToEnd;
+    osThreadFlagsSet(task_, FlagStart);
+}
+
 bool SpearGrab::isIdle() const
 {
     return state_ == State::Idle;

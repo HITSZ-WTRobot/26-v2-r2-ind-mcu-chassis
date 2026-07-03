@@ -107,12 +107,10 @@ enum class PCCommand : uint8_t
     /// |     int16   |     int16   |        int16      |   int16  |   int16  |      int16     |
     /// |target_x*2000|target_y*2000|target_yaw(deg)*100|end_x*2000|end_y*2000|end_yaw(deg)*100|
     TakeSpear = 0x40,
-    /// 固定矛位取矛头
-    /// | uint16  |    int16   |    int16   |       int16      | uint16  | uint16  |
-    /// | spearId | end_x*2000 | end_y*2000 | end_yaw(deg)*100 | reserve | reserve |
-    /// @param spearId: 固定矛位索引，对应 `Grip::Config::SpearGrab::TargetPoses`
-    /// @note 后 2 个 `uint16` 数据位当前保留并忽略。
-    TakeSpearById = 0x41,
+    /// 取矛头 retry：参数布局与 TakeSpear 一致，忽略前三个 target 参数，只接受末位置。
+    /// |     int16   |     int16   |        int16      |   int16  |   int16  |      int16     |
+    /// |target_x*2000|target_y*2000|target_yaw(deg)*100|end_x*2000|end_y*2000|end_yaw(deg)*100|
+    TakeSpearRetry = 0x41,
     /// 启动 KFS 暂存动作组。
     StoreKFS = 0x42,
     /// 启动 KFS 释放动作组。
@@ -134,7 +132,8 @@ enum class PCCommand : uint8_t
     /// 启动离线轨迹跟随
     /// |  uint16  | uint16  | uint16  | uint16  | uint16  | uint16  |
     /// | traj_id  | mirror  | reserve | reserve | reserve | reserve |
-    /// @param mirror: 0=normal, 1=mirrored across X-axis (y -> -y, yaw -> -yaw, dy -> -dy, dyaw -> -dyaw)
+    /// @param mirror: 0=normal, 1=mirrored across X-axis (y -> -y, yaw -> -yaw, dy -> -dy, dyaw ->
+    /// -dyaw)
     /// @note 仅在当前位置与轨迹起点误差 < 5cm(x), 5cm(y), 5deg(yaw) 时接受。
     StartOfflineTrajectory = 0x18,
 };

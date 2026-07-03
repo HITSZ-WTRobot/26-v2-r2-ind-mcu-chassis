@@ -248,7 +248,7 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 | `0x36` | `StepUpR1Direct` | `EnableStepAction` | 触发上 R1 台阶动作（直接版，使用当前位置） | `direction(0=Fwd/1=Bwd)`, `reserve x5` |
 | `0x50..0x5F` | `StepPose` | `EnableStepAction` | 平面台阶动作组，cmd 低 4 位编码 type/dir/height/finalHeight | `stepTarget_x*2000`, `stepTarget_y*2000`, `stepTarget_yaw*100`, `end_x*2000`, `end_y*2000`, `end_yaw*100` |
 | `0x40` | `TakeSpear` | `EnableSpearGrabAction` | 取矛头动作组 | `target_x*2000`, `target_y*2000`, `target_yaw*100`, `end_x*2000`, `end_y*2000`, `end_yaw*100` |
-| `0x41` | `TakeSpearById` | `EnableSpearGrabAction` | 通过固定矛位索引取矛头 | `spearId(0..5)`, `end_x*2000`, `end_y*2000`, `end_yaw*100`, `reserve x2` |
+| `0x41` | `TakeSpearRetry` | `EnableSpearGrabAction` | 取矛 retry，保持合爪并复用取矛末尾状态机 | `target_x*2000`, `target_y*2000`, `target_yaw*100` 忽略，`end_x*2000`, `end_y*2000`, `end_yaw*100` |
 | `0x42` | `StoreKFS` | `EnableKfsAction` | 卷轴临时存放动作组 | 无 |
 | `0x43` | `ReleaseKFS` | `EnableKfsAction` | 卷轴释放动作组 | 无 |
 | `0x44` | `SetGripSuction` | `EnableGripSuction` | 控制 Grip 吸盘开关 | `on(0=关/非0=开)`, `reserve x5` |
@@ -291,7 +291,8 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 - Grip 相关命令
   - 所有 Grip 命令均要求 `Grip::grip` 已创建、calibrated 且 enabled()
   - `StoreKFS` / `ReleaseKFS` 需 `EnableKfsAction` 派生能力成立
-  - `TakeSpear` / `TakeSpearById` 需 `EnableSpearGrabAction` 派生能力成立
+  - `TakeSpear` / `TakeSpearRetry` 需 `EnableSpearGrabAction` 派生能力成立
+  - `TakeSpearRetry` 的数据区与 `TakeSpear` 一致，但前三个 target 参数被忽略，只使用后三个 end 参数
 
 ### 反馈帧格式
 

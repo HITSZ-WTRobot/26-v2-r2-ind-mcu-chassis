@@ -96,6 +96,10 @@ Upper-host protocol behavior is likewise feature-gated:
   `1=High lift target 0.205m`). `0x31 StepUpResume` is a reserved legacy command
   and currently has no effect. `0x35 StepUpR1` carries `StepTargetPos(x,y,yaw)`
   plus direction and derives its end pose / final lift height from local R1 config.
+  `0x36 StepUpR1Direct` carries `direction` plus reserved fields: `direction=0`
+  keeps the existing `Step::upR1_direct(Forward)` flow, while `direction=1`
+  starts the independent `Action::UpR1Switch` infrared-switch R1 flow without
+  direction remapping.
 - Pose-based Step action commands occupy `0x50..0x5F`, encoded as
   `0x50 | type<<3 | dir<<2 | height<<1 | finalHeight`, where `type` selects
   up/down, `dir` selects Forward/Backward, `height` selects Step200/Step400, and
@@ -104,8 +108,7 @@ Upper-host protocol behavior is likewise feature-gated:
   `StepTargetPos(x,y,yaw) + EndPos(x,y,yaw)`. `StepTargetPos` is a world-frame pose
   on the selected step edge; Step internals use relative poses `R{x,y,yaw}` where
   Forward has relative yaw 0 and Backward has relative yaw 180.
-- Grip action commands occupy `0x40..0x43`: `0x40 TakeSpear` carries target/end posture as 6 packed `int16` values, `0x41 TakeSpearById` carries `SpearId + endPos`, and `0x42/0x43` trigger `StoreKFS/ReleaseKFS`.
-- The six fixed spear target postures live in `Grip::Config::SpearGrab::TargetPoses`; fill them with calibrated world-frame values before using `TakeSpearById`.
+- Grip action commands occupy `0x40..0x46`: `0x40 TakeSpear` carries target/end posture as 6 packed `int16` values, `0x41 TakeSpearRetry` uses the same payload layout but ignores the first three target fields and only uses `endPos`, `0x42/0x43` trigger `StoreKFS/ReleaseKFS`, and `0x44..0x46` directly control grip/abdomen suction and grip claw.
 - `TakeSpear` uses `Grip::Config::SpearGrab::SafeDistance` as a fixed retreat distance and is gated by `ProjectParts::EnableSpearGrabAction`; `StoreKFS/ReleaseKFS` are gated by `ProjectParts::EnableKfsAction`.
 
 ## Build, Test, and Development Commands

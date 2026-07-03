@@ -8,9 +8,11 @@
 #include "RingBuffer.hpp"
 #include "chassis/Config.hpp"
 #include "chassis/actions/Step.hpp"
+#include "chassis/actions/UpR1Switch.hpp"
 #include "chassis/chassis.hpp"
 #include "chassis/trajectory/trajectory.hpp"
 #include "cmsis_os2.h"
+#include "diagnostics/StepActionDiagnostics.hpp"
 #include "device.hpp"
 #include "grip/Config.hpp"
 #include "grip/actions/roller_store.hpp"
@@ -117,6 +119,11 @@ void ensureMasterControl()
 {
     if (Chassis::offline_trajectory != nullptr && Chassis::offline_trajectory->isActive())
         Chassis::stopOfflineTrajectory();
+}
+
+void reportStepBusy()
+{
+    Diagnostics::StepAction::report({}, Diagnostics::StepAction::Reason::Busy);
 }
 
 void handleCommand(const Frame& frame)
@@ -487,24 +494,18 @@ void handleCommand(const Frame& frame)
         Grip::Action::SpearGrab::inst().grab(target, end, Grip::Config::SpearGrab::LiftExecute);
         break;
     }
-    case PCCommand::TakeSpearById:
+    case PCCommand::TakeSpearRetry:
     {
         if constexpr (!ProjectParts::EnableSpearGrabAction)
             break;
 
         ensureMasterControl();
 
-        const uint16_t spear_id = read_u16(&data[0]);
-        if (spear_id >= Grip::Config::SpearGrab::TargetPosCount)
-            break;
+        const chassis::Posture end = { .x   = to_pos(read_i16(&data[6])),
+                                       .y   = to_pos(read_i16(&data[8])),
+                                       .yaw = to_angle(read_i16(&data[10])) };
 
-        const chassis::Posture end = { .x   = to_pos(read_i16(&data[2])),
-                                       .y   = to_pos(read_i16(&data[4])),
-                                       .yaw = to_angle(read_i16(&data[6])) };
-
-        Grip::Action::SpearGrab::inst().grab(Grip::Config::SpearGrab::TargetPoses[spear_id],
-                                             end,
-                                             Grip::Config::SpearGrab::LiftExecute);
+        Grip::Action::SpearGrab::inst().retry(end);
         break;
     }
     case PCCommand::StoreKFS:
@@ -567,8 +568,6 @@ void handleCommand(const Frame& frame)
         if constexpr (!ProjectParts::EnableStepAction)
             break;
 
-        ensureMasterControl();
-
         const bool type_down = (cmd & 0x08U) != 0U;
 
         const Action::Step::Direction   direction = (cmd & 0x04U) == 0U
@@ -582,6 +581,14 @@ void handleCommand(const Frame& frame)
 
         const chassis::Posture step_target = read_posture(0);
         const chassis::Posture end         = read_posture(6);
+
+        if (Action::UpR1Switch::inst().isRunning())
+        {
+            reportStepBusy();
+            break;
+        }
+
+        ensureMasterControl();
 
         if (type_down)
             Action::Step::inst().down(step_target, end, direction, final_height, height);

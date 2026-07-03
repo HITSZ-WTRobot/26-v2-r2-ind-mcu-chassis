@@ -57,10 +57,10 @@
 | `0x18`       | `StartOfflineTrajectory`              | `traj_id(uint16), mirror(uint16), reserve(uint16), reserve(uint16), reserve(uint16), reserve(uint16)`        | 启动离线轨迹跟随，仅姿态在轨迹起点容差内时接受。                              |
 | `0x21`       | `LidarPosture`                        | `x(int16), y(int16), yaw(int16), lidarTimestamp(uint32)`                                                      | 上位机定位位姿输入。                                              |
 | `0x35`       | `StepUpR1`                            | `stepTarget_x(int16), stepTarget_y(int16), stepTarget_yaw(int16), direction(uint16), reserve(uint16) x2`     | 上 R1 台阶动作组，终点由下位机配置常量生成。                               |
-| `0x36`       | `StepUpR1Direct`                      | `direction(uint16), reserve(uint16) x5`                                                                       | 上 R1 台阶动作组（直接版），使用当前位置作为收腿点。                           |
+| `0x36`       | `StepUpR1Direct`                      | `direction(uint16), reserve(uint16) x5`                                                                       | 上 R1 台阶动作组；`0=Forward` 走 direct，`1=Backward` 走开关式 R1。              |
 | `0x50..0x5F` | `StepPose`                            | `stepTarget_x(int16), stepTarget_y(int16), stepTarget_yaw(int16), end_x(int16), end_y(int16), end_yaw(int16)` | 平面台阶动作组，cmd 低 4 位编码动作类型、方向、台阶高度和最终 lift 目标高度。            |
 | `0x40`       | `TakeSpear`                           | `target_x(int16), target_y(int16), target_yaw(int16), end_x(int16), end_y(int16), end_yaw(int16)`             | 直接指定待取矛头位姿和结束位姿。                                        |
-| `0x41`       | `TakeSpearById`                       | `spearId(uint16), end_x(int16), end_y(int16), end_yaw(int16), reserve(uint16), reserve(uint16)`               | 通过固定矛位索引启动取矛头。                                          |
+| `0x41`       | `TakeSpearRetry`                      | `target_x(int16), target_y(int16), target_yaw(int16), end_x(int16), end_y(int16), end_yaw(int16)`             | 取矛 retry，保持合爪并复用取矛末尾状态机；前三个 target 参数忽略。                 |
 | `0x42`       | `StoreKFS`                            | 无                                                                                                             | 卷轴临时存放动作组。                                              |
 | `0x43`       | `ReleaseKFS`                          | 无                                                                                                             | 卷轴释放动作组。                                                |
 | `0x44`       | `SetGripSuction`                      | `on(uint16), reserve(uint16) x5`                                                                              | 控制 Grip 吸盘开关。`on=0` 关闭气泵，非 0 启动气泵。                     |
@@ -238,11 +238,14 @@
 
 ### 5.9 `0x36 StepUpR1Direct`
 
-该命令为 `StepUpR1` 的直接版本，使用当前位置作为台阶收腿点（等价于将 `stepTarget` 设为当前位姿）。仅需指定方向：
+该命令按 `direction` 分流 R1 动作：
+
+- `0=Forward`：调用 `Step::upR1_direct(Forward)`，使用当前位置作为台阶收腿点（等价于将 `stepTarget` 设为当前位姿）。
+- `1=Backward`：调用独立 `Action::UpR1Switch`，按红外开关原始顺序 `[3] -> [2] -> [1] -> [0]` 触发 R1 主动推进流程，不做方向映射。
 
 | 字段         | 类型       | 说明                          |
 |------------|----------|-----------------------------|
-| `direction` | `uint16` | `0=Forward`, `1=Backward`   |
+| `direction` | `uint16` | `0=Forward direct`, `1=Backward switch` |
 | `reserve0` | `uint16` | 预留，当前忽略                     |
 | `reserve1` | `uint16` | 预留，当前忽略                     |
 | `reserve2` | `uint16` | 预留，当前忽略                     |
@@ -253,6 +256,7 @@
 
 - `direction` 非 `0/1` 时，该命令会被忽略。
 - 该命令仅在 `ProjectParts::EnableStepAction` 派生能力成立时生效。
+- `Forward direct` 与 `Backward switch` 互斥；任一台阶类动作正在运行时，不会启动另一条 R1 动作。
 - 启动后会自动打断正在执行的离线轨迹。
 
 ### 5.10 `0x50..0x5F StepPose`
@@ -326,33 +330,22 @@ cmd = 0x50 | type<<3 | dir<<2 | height<<1 | finalHeight
 - 安全撤离距离固定使用 `Grip::Config::SpearGrab::SafeDistance`，当前值为 `0.25 m`。
 - 若 `end_pos` 相对 `target_pos` 的 `x` 方向距离不大于安全撤离距离，下位机会直接忽略该命令。
 
-### 5.12 `0x41 TakeSpearById`
+### 5.12 `0x41 TakeSpearRetry`
 
-| 字段         | 类型       | 说明                   |
-|------------|----------|----------------------|
-| `spearId`  | `uint16` | 固定矛位索引，当前合法范围 `0..5` |
-| `end_x`    | `int16`  | 动作结束世界系 `x`          |
-| `end_y`    | `int16`  | 动作结束世界系 `y`          |
-| `end_yaw`  | `int16`  | 动作结束世界系 `yaw`        |
-| `reserve0` | `uint16` | 预留，当前忽略              |
-| `reserve1` | `uint16` | 预留，当前忽略              |
+| 字段           | 类型      | 说明                  |
+|--------------|---------|---------------------|
+| `target_x`   | `int16` | 与 `TakeSpear` 对齐，当前忽略 |
+| `target_y`   | `int16` | 与 `TakeSpear` 对齐，当前忽略 |
+| `target_yaw` | `int16` | 与 `TakeSpear` 对齐，当前忽略 |
+| `end_x`      | `int16` | 动作结束世界系 `x`        |
+| `end_y`      | `int16` | 动作结束世界系 `y`        |
+| `end_yaw`    | `int16` | 动作结束世界系 `yaw`      |
 
-下位机会将 `spearId` 映射到固定位表 `Grip::Config::SpearGrab::TargetPoses[spearId]`，再执行与 `TakeSpear` 相同的动作流。
+补充：
 
-固定矛位表：
-
-当前固件中共有 6 个固定矛位：
-
-| `spearId` | `target_x` | `target_y` | `target_yaw` | 备注     |
-|-----------|------------|------------|--------------|--------|
-| `0`       | `0.0`      | `0.0`      | `0.0`        | 当前为占位值 |
-| `1`       | `0.0`      | `0.0`      | `0.0`        | 当前为占位值 |
-| `2`       | `0.0`      | `0.0`      | `0.0`        | 当前为占位值 |
-| `3`       | `0.0`      | `0.0`      | `0.0`        | 当前为占位值 |
-| `4`       | `0.0`      | `0.0`      | `0.0`        | 当前为占位值 |
-| `5`       | `0.0`      | `0.0`      | `0.0`        | 当前为占位值 |
-
-在填入真实标定位姿前，不建议上位机直接依赖 `TakeSpearById`。
+- 该命令仅在 `ProjectParts::EnableSpearGrabAction` 派生能力成立时生效。
+- Retry 假定矛头已经被夹住；下位机会立即保持合爪，切换到对接姿态，并移动到 `end_pos`。
+- Retry 不执行取矛前半段，不会张开夹爪，也不会重新靠近 `target_pos`。
 
 ### 5.13 `0x42 StoreKFS`
 

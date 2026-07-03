@@ -45,6 +45,15 @@ public:
               const chassis::Posture& end_pos,
               float                   lift_execute);
 
+    /**
+     * @brief 重新执行取矛末尾收敛段
+     *
+     * @param end_pos 动作完成后的世界系绝对位姿。
+     *
+     * Retry 假定矛头已经被夹住，只保持合爪、切到对接姿态，并移动到末位置。
+     */
+    void retry(const chassis::Posture& end_pos);
+
     /** @brief 是否为空闲状态，表示尚未接收动作或已被复位。 */
     [[nodiscard]] bool isIdle() const;
 
