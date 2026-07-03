@@ -144,6 +144,37 @@ public:
                 l.enable();
     }
 
+    void disableRearWheel()
+    {
+        if constexpr (ProjectParts::EnableWheelChassis)
+        {
+            wheel(WheelType::RearLeft).disable();
+            wheel(WheelType::RearRight).disable();
+        }
+    }
+
+    [[nodiscard]] bool enableRearWheel()
+    {
+        if constexpr (!ProjectParts::EnableWheelChassis)
+        {
+            return true;
+        }
+        else
+        {
+            const bool rear_left_enabled  = wheel(WheelType::RearLeft).enable();
+            const bool rear_right_enabled = wheel(WheelType::RearRight).enable();
+
+            if (!rear_left_enabled || !rear_right_enabled)
+            {
+                wheel(WheelType::RearLeft).disable();
+                wheel(WheelType::RearRight).disable();
+                return false;
+            }
+
+            return true;
+        }
+    }
+
     /// 获取抬升电机控制器引用。
     /// index: 0=前左, 1=前右, 2=后左, 3=后右
     [[nodiscard]] controllers::MotorVelController& liftMotor(const size_t index)

@@ -19,7 +19,8 @@ constexpr uint32_t FlagStart = 1 << 0;
 
 using namespace Chassis::Config::Lift;
 
-constexpr Chassis::Config::Limit DeployLiftLimit{ MaxSpeed, MaxOnloadAccel, MaxOnloadAccel * 50 };
+constexpr Chassis::Config::Limit DeployLiftLimit{ MaxSpeed, 2, 2 * 50 };
+constexpr Chassis::Config::Limit RetractLiftLimit{ MaxSpeed, MaxOnloadAccel, MaxOnloadAccel * 50 };
 } // namespace
 
 UpR1Switch::UpR1Switch()
@@ -181,7 +182,7 @@ void UpR1Switch::update()
     case State::Up1_WaitOuterRearTrigger:
         if (switchTriggered(3U))
         {
-            if (!moveLift(lift_rear_, LiftMin, NoloadLimit))
+            if (!moveLift(lift_rear_, LiftMin, RetractLiftLimit))
                 return;
             lift_rear_->setGrounding(false);
             state_ = State::Up2_RetractingRear;
@@ -196,6 +197,8 @@ void UpR1Switch::update()
         {
             if (!moveLift(lift_rear_, Position::StepTransitionUp, DeployLiftLimit))
                 return;
+            if (Chassis::motion != nullptr)
+                Chassis::motion->disableRearWheel();
             state_ = State::Up4_DeployingRear;
         }
         break;
@@ -206,9 +209,16 @@ void UpR1Switch::update()
     case State::Up5_WaitInnerFrontTrigger:
         if (switchTriggered(1U))
         {
-            if (!moveLift(lift_front_, LiftMin, NoloadLimit))
+            if (!moveLift(lift_front_, LiftMin, RetractLiftLimit))
                 return;
             lift_front_->setGrounding(false);
+            if (Chassis::motion == nullptr || !Chassis::motion->enableRearWheel())
+            {
+                Diagnostics::StepAction::report(
+                        diagnosticContext(), Diagnostics::StepAction::Reason::DependencyNotReady);
+                abort();
+                return;
+            }
             state_ = State::Up6_RetractingFront;
         }
         break;
@@ -236,7 +246,7 @@ void UpR1Switch::update()
         if (lift_front_ != nullptr && lift_front_->isFinished())
         {
             lift_front_->setGrounding(true);
-            if (!setChassisTargetInBody({ -0.25f, 0.0f, 0.0f }))
+            if (!setChassisTargetInBody({ -0.13f, 0.0f, 0.0f }))
                 return;
             state_ = State::Up9_MoveToEnd;
         }
