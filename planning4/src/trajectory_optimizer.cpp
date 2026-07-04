@@ -83,7 +83,7 @@ constexpr Rect kFreeCertMidClear{ "zone3_mid_clear", 9.50, 11.65, 2.70, 4.47 };
 constexpr Rect kFreeCertLowLeft{ "zone3_low_left_clear", 9.50, 11.65, 0.20, 4.47 };
 
 const std::vector<Corridor> kBaseCorridors{
-    { "zone4_approach", 6.40, 8.50, 5.35, 5.45, 0.0, 0.0, kFreeCertLeftTop, false },
+    { "zone4_approach", 7.90, 8.50, 5.35, 5.45, 0.0, 0.0, kFreeCertLeftTop, false },
     { "zone2_top0", 8.50, 11.43, 5.35, 5.45, 0.0, 0.0, kFreeCertZone2Top, true },
     { "right_descend", 11.24, 11.55, 3.90, 5.45, 0.0, 0.0, kFreeCertRightUpper, true },
     { "mid_left", 10.95, 11.30, 3.90, 3.95, 0.0, 0.0, kFreeCertUpperMid, false },

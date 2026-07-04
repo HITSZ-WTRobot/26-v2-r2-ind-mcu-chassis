@@ -88,7 +88,7 @@ FREE_CERT_LOW_LEFT = Rect("zone3_low_left_clear", 9.50, 11.65, 0.20, 4.47)
 CORRIDORS: dict[str, SafeCorridor] = {
     "zone4_approach": SafeCorridor(
         "zone4_approach",
-        x_min=6.40,
+        x_min=7.90,
         x_max=8.50,
         y_min=5.35,
         y_max=5.45,

@@ -32,7 +32,7 @@ struct Waypoint
 };
 
 inline constexpr std::array<Waypoint, 1> ENTRY_POINTS{ {
-        { 6.40, 5.40, 0.0, 0.215 },
+        { 7.90, 5.40, 0.0, 0.215 },
 } };
 
 inline constexpr std::array<Waypoint, 2> TARGET_POINTS{ {

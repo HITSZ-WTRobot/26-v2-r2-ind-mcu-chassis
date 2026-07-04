@@ -32,7 +32,7 @@ Diagnostic images are:
 
 Boundary poses use `[x, y, yaw_deg, h]`.
 
-- Start: `[6.40, 5.40, 0deg, 0.215]`
+- Start: `[7.90, 5.40, 0deg, 0.215]`
 - Curve 4 end: `[11.05, 3.227, 0deg, 0.215]`
 - Curve 5 end: `[10.75, 2.00, -90deg, 0.44]`
 
