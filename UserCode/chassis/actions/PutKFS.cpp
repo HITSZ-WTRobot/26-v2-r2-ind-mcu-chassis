@@ -2,13 +2,212 @@
  * @file    PutKFS.cpp
  * @author  syhanjin
  * @date    2026-07-04
- * @brief   Brief description of the file
- *
- * Detailed description (optional).
+ * @brief   Independent chassis/lift KFS placement action.
  *
  */
 #include "PutKFS.hpp"
 
+#include "project_parts.hpp"
+
+#include <cmath>
+
 namespace Action
 {
+namespace
+{
+constexpr uint32_t FlagStart = 1U << 0;
+
+using LiftType = Chassis::IndLiftMecanum4::LiftType;
+} // namespace
+
+PutKFS::PutKFS()
+{
+    constexpr osThreadAttr_t attr{
+        .name       = "put-kfs",
+        .stack_size = 1024U * 4U,
+        .priority   = osPriorityNormal,
+    };
+
+    task_ = osThreadNew(TaskEntry, this, &attr);
+}
+
+PutKFS& PutKFS::inst()
+{
+    static PutKFS inst;
+    return inst;
+}
+
+bool PutKFS::dependencyReady()
+{
+    if constexpr (!ProjectParts::EnablePutKfsAction)
+        return false;
+
+    return Chassis::motion != nullptr && Chassis::ctrl != nullptr && Chassis::loc != nullptr &&
+           Chassis::motion->isReady();
+}
+
+void PutKFS::abort()
+{
+    if (Chassis::ctrl != nullptr)
+        Chassis::ctrl->stop();
+
+    if (Chassis::motion != nullptr)
+    {
+        Chassis::motion->lift(LiftType::Front).stop();
+        Chassis::motion->lift(LiftType::Rear).stop();
+    }
+
+    state_ = State::Done;
+}
+
+bool PutKFS::setChassisTarget(const chassis::Posture& target)
+{
+    if (Chassis::ctrl == nullptr)
+    {
+        Diagnostics::StepAction::report(diagnosticContext(),
+                                        Diagnostics::StepAction::Reason::DependencyNotReady);
+        abort();
+        return false;
+    }
+
+    if (!Chassis::ctrl->setTargetPostureInWorld(target,
+                                                Chassis::Config::Control::DefaultWuguanLimit))
+    {
+        Diagnostics::StepAction::report(diagnosticContext(),
+                                        Diagnostics::StepAction::Reason::ChassisPlanFailed,
+                                        Chassis::ctrl->lastSCurveFailure());
+        abort();
+        return false;
+    }
+
+    return true;
+}
+
+bool PutKFS::moveLiftAll(const float position)
+{
+    if (Chassis::motion == nullptr)
+    {
+        Diagnostics::StepAction::report(diagnosticContext(),
+                                        Diagnostics::StepAction::Reason::DependencyNotReady);
+        abort();
+        return false;
+    }
+
+    auto& front = Chassis::motion->lift(LiftType::Front);
+    auto& rear  = Chassis::motion->lift(LiftType::Rear);
+
+    if (front.to(position, Chassis::Config::Lift::OnloadLimit) < 0.0f)
+    {
+        Diagnostics::StepAction::report(diagnosticContext(),
+                                        Diagnostics::StepAction::Reason::LiftPlanFailed,
+                                        front.lastPlanFailureInfo());
+        abort();
+        return false;
+    }
+
+    if (rear.to(position, Chassis::Config::Lift::OnloadLimit) < 0.0f)
+    {
+        Diagnostics::StepAction::report(diagnosticContext(),
+                                        Diagnostics::StepAction::Reason::LiftPlanFailed,
+                                        rear.lastPlanFailureInfo());
+        abort();
+        return false;
+    }
+
+    return true;
+}
+
+void PutKFS::put(const float x, const float y, const float z, const float yaw)
+{
+    if (isRunning())
+    {
+        Diagnostics::StepAction::report(diagnosticContext(), Diagnostics::StepAction::Reason::Busy);
+        return;
+    }
+
+    if (!dependencyReady() || task_ == nullptr)
+    {
+        Diagnostics::StepAction::report(diagnosticContext(),
+                                        Diagnostics::StepAction::Reason::DependencyNotReady);
+        return;
+    }
+
+    if (state_ == State::Done)
+        state_ = State::Idle;
+
+    target_posture_  = { x, y, yaw };
+    target_lift_pos_ = Chassis::Config::Lift::chassisHeightToLiftPosition(z);
+
+    Chassis::ctrl->stop();
+
+    if (!setChassisTarget(targetRelativePosture(PrepareRelativePosture)))
+        return;
+
+    if (!moveLiftAll(target_lift_pos_))
+        return;
+
+    state_ = State::S01_ToPrepare;
+    osThreadFlagsSet(task_, FlagStart);
+}
+
+void PutKFS::update()
+{
+    switch (state_)
+    {
+    case State::Idle:
+    case State::Done:
+        break;
+    case State::S01_ToPrepare:
+    {
+        if (Chassis::motion == nullptr)
+        {
+            Diagnostics::StepAction::report(diagnosticContext(),
+                                            Diagnostics::StepAction::Reason::DependencyNotReady);
+            abort();
+            return;
+        }
+
+        const auto rel = currentRelativeToTarget();
+        if (std::fabs(rel.y) < PrepareYThreshold &&
+            std::fabs(chassis::Posture::yawError(rel.yaw, 0.0f)) < PrepareYawThreshold &&
+            Chassis::motion->isLiftAllFinished())
+        {
+            if (!setChassisTarget(target_posture_))
+                return;
+
+            state_ = State::S02_ToTarget;
+        }
+        break;
+    }
+    case State::S02_ToTarget:
+        if (Chassis::ctrl == nullptr)
+        {
+            Diagnostics::StepAction::report(diagnosticContext(),
+                                            Diagnostics::StepAction::Reason::DependencyNotReady);
+            abort();
+            return;
+        }
+
+        if (Chassis::ctrl->isTrajectoryFinished())
+        {
+            Chassis::ctrl->hold();
+            state_ = State::Done;
+        }
+        break;
+    }
+}
+
+[[noreturn]] void PutKFS::loop()
+{
+    for (;;)
+    {
+        osThreadFlagsWait(FlagStart, osFlagsWaitAll, osWaitForever);
+
+        while (isRunning())
+        {
+            update();
+            osDelay(1);
+        }
+    }
+}
 } // namespace Action

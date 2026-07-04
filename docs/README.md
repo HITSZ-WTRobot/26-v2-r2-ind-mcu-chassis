@@ -243,6 +243,7 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 | `0x16` | `SetGripPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 双轴关节目标，可选控制夹爪 | `arm_pos*100`, `turn_pos*100`, `clawMode(0=保持/1=开/2=闭)`, `reserve x3` |
 | `0x17` | `SetGripPresetPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 到预设姿态 | `presetId(0=Standby/1=PrepareGrab/2=Grab/3=Docking/4=KfsPickup/5=KfsStore/6=KfsRelease)`, `reserve x5` |
 | `0x18` | `StartOfflineTrajectory` | `EnablePcControl && EnableWheelChassis` 且定位已就绪 | 启动离线轨迹跟随 | `traj_id(1..4)`, `mirror(0=normal/1=mirror)`, `reserve x4` |
+| `0x19` | `PutKFS` | `EnablePutKfsAction` | 独立底盘 / 升降放卷轴动作 | `x*2000`, `y*2000`, `z*2000`, `yaw*100`, `reserve x2` |
 | `0x21` | `LidarPosture` | `EnablePcLocalization` | 输入外部位姿观测；首个满足接入条件的包触发延迟定位初始化 | `x*2000`, `y*2000`, `yaw*100`, `lidarTimestamp(ms)` |
 | `0x35` | `StepUpR1` | `EnableStepAction` | 触发上 R1 台阶动作 | `stepTarget_x*2000`, `stepTarget_y*2000`, `stepTarget_yaw*100`, `direction(0=Fwd/1=Bwd)`, `reserve x2` |
 | `0x36` | `StepUpR1Direct` | `EnableStepAction` | 触发上 R1 台阶动作（直接版，使用当前位置） | `direction(0=Fwd/1=Bwd)`, `reserve x5` |
@@ -287,6 +288,10 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 - `StepUpR1` / `StepUpR1Direct`
   - 终点由下位机内部配置常量 `UpR1EndRelativePos` 生成
   - `StepUpR1Direct` 使用当前位姿作为台阶收腿点，无需上位机指定 `stepTarget`
+
+- `PutKFS`
+  - 只执行独立底盘 / 升降放置流程，不联动 Grip、吸盘、`StoreKFS` 或 `ReleaseKFS`
+  - 数据区前 4 个参数为最终放置位姿 `x/y/z/yaw`，其中 `z` 是目标底盘离地高度
 
 - Grip 相关命令
   - 所有 Grip 命令均要求 `Grip::grip` 已创建、calibrated 且 enabled()

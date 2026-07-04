@@ -81,6 +81,11 @@ enum class PCCommand : uint8_t
     /// @note 仅在当前位置与轨迹起点误差 < 5cm(x), 5cm(y), 5deg(yaw) 时接受。
     StartOfflineTrajectory = 0x18,
 
+    /// 启动独立 PutKFS 底盘 / 升降放置动作。
+    /// @payload target_x*2000, target_y*2000, target_z*2000, target_yaw*100,
+    ///          reserve(uint16), reserve(uint16)
+    PutKFS = 0x19,
+
     /// 雷达位姿
     /// | int16  | int16  |     int16    |       uint32       |
     /// | x*2000 | y*2000 | yaw(deg)*100 | lidarTimestamp(ms) |

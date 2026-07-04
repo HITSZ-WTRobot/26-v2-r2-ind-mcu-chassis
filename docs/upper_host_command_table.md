@@ -55,6 +55,7 @@
 | `0x16`       | `SetGripPose`                         | `arm_pos(int16), turn_pos(int16), clawMode(uint16), reserve(uint16), reserve(uint16), reserve(uint16)`        | 设置 Grip 双轴关节目标和可选夹爪状态。                                  |
 | `0x17`       | `SetGripPresetPose`                   | `presetId(uint16), reserve(uint16), reserve(uint16), reserve(uint16), reserve(uint16), reserve(uint16)`       | 设置 Grip 到预设姿态。                                          |
 | `0x18`       | `StartOfflineTrajectory`              | `traj_id(uint16), mirror(uint16), reserve(uint16), reserve(uint16), reserve(uint16), reserve(uint16)`        | 启动离线轨迹跟随，仅姿态在轨迹起点容差内时接受。                              |
+| `0x19`       | `PutKFS`                              | `x(int16), y(int16), z(int16), yaw(int16), reserve(uint16), reserve(uint16)`                                  | 独立底盘 / 升降放卷轴动作。                                        |
 | `0x21`       | `LidarPosture`                        | `x(int16), y(int16), yaw(int16), lidarTimestamp(uint32)`                                                      | 上位机定位位姿输入。                                              |
 | `0x35`       | `StepUpR1`                            | `stepTarget_x(int16), stepTarget_y(int16), stepTarget_yaw(int16), direction(uint16), reserve(uint16) x2`     | 上 R1 台阶动作组，终点由下位机配置常量生成。                               |
 | `0x36`       | `StepUpR1Direct`                      | `direction(uint16), reserve(uint16) x5`                                                                       | 上 R1 台阶动作组；`0=Forward` 走 direct，`1=Backward` 走开关式 R1。              |
@@ -206,6 +207,24 @@
 | `4` | (6.40, 5.40, 0°, 0.215m) | (11.05, 3.227, 0°, 0.215m) | ~5.37s |
 
 注意：轨迹点为编译期常量；曲线 1..3 修改需通过 `planning/` 子项目重新生成，曲线 4 修改需通过 `planning4/` 子项目重新生成。
+
+### 5.6.1 `0x19 PutKFS`
+
+| 字段         | 类型       | 说明                         |
+|------------|----------|----------------------------|
+| `x`        | `int16`  | 放置目标世界系 `x`，编码为 `m * 2000` |
+| `y`        | `int16`  | 放置目标世界系 `y`，编码为 `m * 2000` |
+| `z`        | `int16`  | 目标底盘离地高度，编码为 `m * 2000`    |
+| `yaw`      | `int16`  | 放置目标世界系 `yaw`，编码为 `deg * 100` |
+| `reserve0` | `uint16` | 预留，当前忽略                    |
+| `reserve1` | `uint16` | 预留，当前忽略                    |
+
+补充：
+
+- 该命令仅在 `ProjectParts::EnablePutKfsAction` 派生能力成立时生效，要求 PC control、wheel chassis 和 lift 均启用。
+- `PutKFS` 是独立的底盘 / 升降动作，不调用 `StoreKFS`、`ReleaseKFS`、Grip 或吸盘逻辑。
+- 动作流程：先移动到目标相对后方 `0.4m` 的准备点，并同步抬升到 `z` 对应高度；准备阶段满足横向 / yaw 阈值且 lift 到位后，再移动到最终目标位姿。
+- 执行期间 `ActionState::StepStatus` 复用为 `Running`；完成后该字段进入 `Done`。
 
 ### 5.7 `0x21 LidarPosture`
 

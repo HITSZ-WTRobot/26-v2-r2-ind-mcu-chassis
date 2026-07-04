@@ -5,6 +5,7 @@
  */
 #include "ActionState.hpp"
 
+#include "chassis/actions/PutKFS.hpp"
 #include "chassis/actions/Step.hpp"
 #include "chassis/actions/UpR1Switch.hpp"
 #include "chassis/chassis.hpp"
@@ -31,16 +32,33 @@ osThreadId_t task_{};
 
 StepStatus currentStepStatus()
 {
-    if constexpr (!ProjectParts::EnableStepAction)
+    if constexpr (!ProjectParts::EnableStepAction && !ProjectParts::EnablePutKfsAction)
         return StepStatus::Idle;
 
-    auto& step         = Action::Step::inst();
-    auto& up_r1_switch = Action::UpR1Switch::inst();
+    bool running  = false;
+    bool finished = false;
 
-    if (step.isRunning() || up_r1_switch.isRunning())
+    if constexpr (ProjectParts::EnableStepAction)
+    {
+        auto& step         = Action::Step::inst();
+        auto& up_r1_switch = Action::UpR1Switch::inst();
+
+        running  = running || step.isRunning() || up_r1_switch.isRunning();
+        finished = finished || step.isFinished() || up_r1_switch.isFinished();
+    }
+
+    if constexpr (ProjectParts::EnablePutKfsAction)
+    {
+        auto& put_kfs = Action::PutKFS::inst();
+
+        running  = running || put_kfs.isRunning();
+        finished = finished || put_kfs.isFinished();
+    }
+
+    if (running)
         return StepStatus::Running;
 
-    if (step.isFinished() || up_r1_switch.isFinished())
+    if (finished)
         return StepStatus::Done;
 
     return StepStatus::Idle;
@@ -220,6 +238,7 @@ uint16_t tableWithCommandRunning(const PCCommand cmd)
         {
         case PCCommand::StepUpR1:
         case PCCommand::StepUpR1Direct:
+        case PCCommand::PutKFS:
             step = StepStatus::Running;
             break;
         case PCCommand::SetChassisHeight:

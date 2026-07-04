@@ -5,6 +5,7 @@
  */
 #include "can.h"
 #include "chassis/chassis.hpp"
+#include "chassis/actions/PutKFS.hpp"
 #include "chassis/actions/Step.hpp"
 #include "chassis/actions/UpR1Switch.hpp"
 #include "cmsis_os2.h"
@@ -190,6 +191,9 @@ extern "C" void Init(void* argument)
         (void)Action::Step::inst();
         (void)Action::UpR1Switch::inst();
     }
+
+    if constexpr (ProjectParts::EnablePutKfsAction)
+        (void)Action::PutKFS::inst();
 
     if constexpr (ProjectParts::EnableGrip)
     {

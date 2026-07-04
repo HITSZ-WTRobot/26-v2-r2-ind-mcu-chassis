@@ -14,7 +14,7 @@ namespace Protocol::ActionState
 /**
  * 两字节动作状态表，按固定子字段打包：
  *
- * - bit0..1   Step 状态：Idle / Done / Running / WaitingTake(旧保留值)
+ * - bit0..1   Step / PutKFS 状态：Idle / Done / Running / WaitingTake(旧保留值)
  * - bit2..3   底盘模式：Stop / Velocity / Position / Slave
  * - bit4      底盘曲线是否完成（时间结束且跟踪误差在 Master 跟踪阈值内）
  * - bit5..6   Lift 状态：Calibrating / Running / Ready / NotEnabled
@@ -29,7 +29,7 @@ inline volatile uint16_t table{};
 void init();
 
 /**
- * 台阶动作状态
+ * 台阶 / PutKFS 动作状态
  */
 enum class StepStatus : uint16_t
 {

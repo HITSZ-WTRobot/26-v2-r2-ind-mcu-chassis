@@ -47,7 +47,7 @@
 
 | 位段 | 掩码 | 名称 | 说明 |
 | --- | --- | --- | --- |
-| `bit0..1` | `0x0003` | `StepStatus` | 台阶动作状态 |
+| `bit0..1` | `0x0003` | `StepStatus` | 台阶 / PutKFS 动作状态 |
 | `bit2..3` | `0x000C` | `ChassisMode` | 底盘控制模式 |
 | `bit4` | `0x0010` | `ChassisCurveFinished` | 底盘位置轨迹是否完成：曲线时间结束且跟踪误差在 Master 跟踪阈值内 |
 | `bit5..6` | `0x0060` | `LiftStatus` | 升降机构状态 |
@@ -89,7 +89,7 @@ infrared_switch_3        = (infrared_switch_state >> 3) & 0x1
 
 补充：
 
-- `StepStatus` 只反馈台阶动作流程状态，不区分当前动作来自距离式 `0x30..0x35` 命令还是姿态式 `0x50..0x5F` 命令。
+- `StepStatus` 反馈共用底盘 / 升降动作链状态，包括台阶动作和独立 `PutKFS` 动作；台阶动作不区分当前动作来自距离式 `0x30..0x35` 命令还是姿态式 `0x50..0x5F` 命令。
 - `WaitingTake` 仅为兼容旧反馈布局保留；当前 Step 状态机没有等待取件流程。
 
 ### 3.2 `ChassisMode`

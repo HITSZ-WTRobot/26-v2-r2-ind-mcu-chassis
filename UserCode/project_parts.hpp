@@ -208,6 +208,16 @@ inline constexpr bool EnableSpearGrabWorkflow = EnableGrip && EnableWheelChassis
 inline constexpr bool EnableStepAction = EnablePcControl && EnableStepWorkflow;
 
 /**
+ * 放置卷轴动作组是否可用。
+ *
+ * `PutKFS` 是独立的底盘 + 升降放置动作，只依赖：
+ * - 上位机控制命令入口
+ * - 底盘平面运动
+ * - 升降机构
+ */
+inline constexpr bool EnablePutKfsAction = EnablePcControl && EnableStepWorkflow;
+
+/**
  * 卷轴暂存 / 释放动作组是否可用。
  *
  * `StoreKFS/ReleaseKFS` 只依赖：
