@@ -73,10 +73,10 @@ The current hardware/software mapping in `UserCode/` is:
 - `Device::Switch::infrared_switch[0..3]` are the four red-infrared GPIO switch inputs, initialized in `UserCode/device.hpp`; their array order is the upper-host feedback order.
 - Wheel motors are DJI motors: front wheel pair on `hcan1` with `id1 = 1, 2`, rear wheel pair on `hcan2` with `id1 = 3, 4`.
 - Lift motors are also DJI motors, tracked as `Device::Motor::lift[4]`: front lift pair on `hcan1` with `id1 = 3, 4`, rear lift pair on `hcan2` with `id1 = 1, 2`.
-- Grip uses two DM motors on `hcan2`: arm is DM4310 in internal velocity mode with `id0 = 0x09` and fixed zero from `Grip::Config::Motor`; turn is DM2325 in MIT torque mode with `id0 = 0x0A` and still uses `trajectory::HomingMotorTrajectory<1>` for stall homing. Both use DM feedback `master_id = 0x00`.
+- Grip uses two DM motors on `hcan2`: arm is DM4310 in internal velocity mode with `id0 = 0x09` and fixed zero from `Grip::Config::Motor`; turn is DM2325 in MIT torque mode with `id0 = 0x0A` and still uses `trajectory::HomingMotorTrajectory<1>` for stall homing. Both use DM feedback `master_id = 0x114`.
 - Grip suction currently uses `RELAY2` as the pump GPIO, the abdomen suction uses `RELAY0`, and the grip claw uses `RELAY3`. The optional grip suction `XGZP6847D` pressure sensor sits on shared `I2C2` and is gated separately through `PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR`.
 
-`Connection::table` and `Connection::Bit` in `UserCode/connection.hpp` define the canonical connection bitmap. The upper-host localization stream uses bit14 and is considered online only while its dedicated watchdog remains fed, currently for 200 watchdog ticks after each valid `LidarPosture` frame; the upper-host UART link itself uses bit15 directly. The four lift motors occupy four independent connection bits, and the grip suction pressure sensor uses bit11 only when `ProjectParts::EnableGripSuctionPressureSensor` is enabled; if you add, remove, or repurpose a device/protocol link, update the enum, required mask, table refresh logic, and connection wait path together.
+`Connection::table` and `Connection::Bit` in `UserCode/connection.hpp` define the canonical connection bitmap. The upper-host localization stream uses bit14 and is considered online only while its dedicated watchdog remains fed, currently for 400 watchdog ticks after each valid `LidarPosture` frame; the upper-host UART link itself uses bit15 directly. The four lift motors occupy four independent connection bits, and the grip suction pressure sensor uses bit11 only when `ProjectParts::EnableGripSuctionPressureSensor` is enabled; current table refresh still writes bit11 as offline because real pressure-sensor online detection is not wired yet. If you add, remove, or repurpose a device/protocol link, update the enum, required mask, table refresh logic, and connection wait path together.
 
 Upper-host protocol behavior is likewise feature-gated:
 
@@ -100,7 +100,7 @@ Upper-host protocol behavior is likewise feature-gated:
   keeps the existing `Step::upR1_direct(Forward)` flow, while `direction=1`
   starts the independent `Action::UpR1Switch` infrared-switch R1 flow without
   direction remapping.
-- Offline trajectory: `0x18 StartOfflineTrajectory` carries `traj_id(1..4)`,
+- Offline trajectory: `0x18 StartOfflineTrajectory` carries `traj_id(1..5)`,
   `mirror(0=normal/1=mirror across X-axis)`, plus reserved fields. It requires
   the current pose to be within 5cm(x), 5cm(y), 5deg(yaw) of the trajectory
   start point. The trajectory points are compile-time static arrays generated at
@@ -116,6 +116,7 @@ Upper-host protocol behavior is likewise feature-gated:
   | 2 | (8.55, 3.00, 0, 0.412) | (10.75, 2.00, -90, 0.440) | ~6.24s |
   | 3 | (8.55, 4.20, 0, 0.412) | (10.75, 2.00, -90, 0.440) | ~5.44s |
   | 4 | (6.40, 5.40, 0, 0.215) | (11.05, 3.227, 0, 0.215) | ~5.37s |
+  | 5 | (6.40, 5.40, 0, 0.215) | (10.75, 2.00, -90, 0.440) | ~5.88s |
 
   When trajectory points are regenerated, the protocol/docs files must be
   updated together.

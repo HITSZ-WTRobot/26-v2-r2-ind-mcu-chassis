@@ -180,7 +180,7 @@
 
 | 字段         | 类型       | 说明                                |
 |------------|----------|-----------------------------------|
-| `traj_id`  | `uint16` | 轨迹编号，当前合法范围 `1..4`                |
+| `traj_id`  | `uint16` | 轨迹编号，当前合法范围 `1..5`                |
 | `mirror`   | `uint16` | `0=normal`, `1=mirrored across X-axis` |
 | `reserve0` | `uint16` | 预留，当前忽略                           |
 | `reserve1` | `uint16` | 预留，当前忽略                           |
@@ -205,8 +205,9 @@
 | `2` | (8.55, 3.00, 0°, 0.412m) | (10.75, 2.00, -90°, 0.440m) | ~6.24s |
 | `3` | (8.55, 4.20, 0°, 0.412m) | (10.75, 2.00, -90°, 0.440m) | ~5.44s |
 | `4` | (6.40, 5.40, 0°, 0.215m) | (11.05, 3.227, 0°, 0.215m) | ~5.37s |
+| `5` | (6.40, 5.40, 0°, 0.215m) | (10.75, 2.00, -90°, 0.440m) | ~5.88s |
 
-注意：轨迹点为编译期常量；曲线 1..3 修改需通过 `planning/` 子项目重新生成，曲线 4 修改需通过 `planning4/` 子项目重新生成。
+注意：轨迹点为编译期常量；曲线 1..3 修改需通过 `planning/` 子项目重新生成，曲线 4..5 修改需通过 `planning4/` 子项目重新生成。
 
 ### 5.6.1 `0x19 PutKFS`
 
@@ -373,6 +374,8 @@ cmd = 0x50 | type<<3 | dir<<2 | height<<1 | finalHeight
 补充：
 
 - 该命令仅在 `ProjectParts::EnableKfsAction` 派生能力成立时生效，当前要求 PC control、Grip、Grip suction、Grip suction pressure sensor 均启用。
+- 当前默认配置下 `PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR=0`，
+  因此 `ProjectParts::EnableKfsAction=false`，该命令不会实际启动动作。
 - 动作启动条件：KFS 状态机处于空闲或已完成，`Grip::grip` 已创建并 `enable()`，并且吸盘当前未检测到已持物。
 - 动作流程：先启动 Grip 吸盘，再移动到 `KfsPickup` 姿态；确认吸住后移动到 `KfsStore` 姿态，完成后吸盘保持开启。
 
@@ -383,6 +386,8 @@ cmd = 0x50 | type<<3 | dir<<2 | height<<1 | finalHeight
 补充：
 
 - 该命令仅在 `ProjectParts::EnableKfsAction` 派生能力成立时生效，当前要求 PC control、Grip、Grip suction、Grip suction pressure sensor 均启用。
+- 当前默认配置下 `PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR=0`，
+  因此 `ProjectParts::EnableKfsAction=false`，该命令不会实际启动动作。
 - 动作启动条件：KFS 状态机处于空闲或已完成，`Grip::grip` 已创建并 `enable()`，并且吸盘当前检测到已持物。
 - 动作流程：先移动到 `KfsRelease` 姿态，到位后关闭 Grip 吸盘；确认释放后回到 `Standby` 姿态。
 

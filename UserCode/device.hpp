@@ -40,13 +40,13 @@ namespace Suction
 
 /**
  * Grip 吸盘
- * 位于 grip 机构侧，气泵由 RELAY1 控制，当前不连接气压计。
+ * 位于 grip 机构侧，气泵由 RELAY2 控制，当前不连接气压计。
  */
 inline ::Suction::SuctionCup* grip{};
 
 /**
  * 腹部吸盘
- * 位于车体腹部，气泵由 RELAY2 控制，当前不连接气压计。
+ * 位于车体腹部，气泵由 RELAY0 控制，当前不连接气压计。
  */
 inline ::Suction::SuctionCup* abdomen{};
 } // namespace Suction

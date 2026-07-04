@@ -89,7 +89,8 @@ infrared_switch_3        = (infrared_switch_state >> 3) & 0x1
 
 补充：
 
-- `StepStatus` 反馈共用底盘 / 升降动作链状态，包括台阶动作和独立 `PutKFS` 动作；台阶动作不区分当前动作来自距离式 `0x30..0x35` 命令还是姿态式 `0x50..0x5F` 命令。
+- `StepStatus` 反馈共用底盘 / 升降动作链状态，包括台阶动作和独立 `PutKFS` 动作；台阶动作不区分当前动作来自 R1 命令 `0x35/0x36` 还是姿态式 `0x50..0x5F` 命令。
+- 原距离式台阶命令 `0x30..0x34` 已废弃，当前固件不会从这些命令启动 Step 动作。
 - `WaitingTake` 仅为兼容旧反馈布局保留；当前 Step 状态机没有等待取件流程。
 
 ### 3.2 `ChassisMode`
@@ -180,7 +181,7 @@ infrared_switch_3        = (infrared_switch_state >> 3) & 0x1
 | `8` | `0x0100` | `grip_arm` | Grip 大臂电机 |
 | `9` | `0x0200` | `grip_turn` | Grip 转向电机 |
 | `10` | `0x0400` | `gyro_yaw` | 航向陀螺仪 |
-| `11` | `0x0800` | `GripSuctionPressure` | Grip 吸盘气压计在线（仅 `PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR=1` 时有效） |
+| `11` | `0x0800` | `GripSuctionPressure` | Grip 吸盘气压计在线位（仅 `PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR=1` 时参与本地 required mask；当前实现固定反馈 `0`） |
 | `12` | `0x1000` | `AbdomenSuctionPressure` | 腹部吸盘气压计在线（预留，当前未实现） |
 | `13` | `0x2000` | Reserved | 预留 |
 | `14` | `0x4000` | `upper_host_localization` | 上位机定位流在线 |
@@ -190,7 +191,8 @@ infrared_switch_3        = (infrared_switch_state >> 3) & 0x1
 
 - `bit14` 表示“定位流在线”，不是单纯“UART 收到过数据”。
 - 当前实现中，只有收到来自主上位机链路且当前对时已稳定的合法 `LidarPosture` 帧后才会喂定位流 watchdog；watchdog 超时后 `bit14` 会自动清零。
-- 当前定位流 watchdog 超时时间为收到最后一帧合法 `LidarPosture` 后 `200` 个 watchdog tick。
+- 当前定位流 watchdog 超时时间为收到最后一帧合法 `LidarPosture` 后 `400` 个 watchdog tick。
+- `bit11 GripSuctionPressure` 当前只是保留的连接位：即使编译打开 grip suction pressure sensor，`Connection::updateTable()` 也仍固定写入离线，尚未接入真实气压计在线检测。
 - `bit15` 表示上位机串口链路本身在线。
 
 ## 5. 当前反馈字段与上位机建议

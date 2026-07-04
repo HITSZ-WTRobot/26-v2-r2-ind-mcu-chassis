@@ -65,16 +65,17 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
 7. 若启用 grip，启动 grip 校准
 8. 等待底盘 / 升降 / grip 达到 ready
 9. 若不依赖上位机初始位姿，则直接 `Chassis::initStandaloneLocCtrl()`
-10. 若依赖上位机定位首帧，则等待 `System::Init::postureReceived`
-11. 最后使能底盘控制器与 grip
+10. 若启用 grip，校准完成后使能 grip
+11. 若启用升降，抬升到 normal 高度
+12. 等待 `System::Init::inited()`，其中包含上位机辨识和上位机定位首帧等最终门槛
+13. 最后使能底盘控制器
 
 ### 运行节拍
 
 - `1kHz`：
-  - 刷新连接状态表
-  - 刷新动作状态表
   - 更新底盘控制链路
   - 发送 CAN 电机控制报文
+  - 刷新连接状态表
   - 更新 grip 控制
   - 执行 `service::Watchdog::EatAll()`（吃狗）
 - `500Hz`：
@@ -82,6 +83,8 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
   - 底盘控制器也在 `1kHz` 内部按 `500Hz` 做误差更新
 - `100Hz`：
   - 更新底盘与 grip 的轨迹 profile
+- `50Hz`：
+  - 由独立低优先级任务刷新 `Protocol::ActionState::table`
 
 ## 关键业务模块
 
@@ -116,10 +119,10 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
   - 后轮：`CAN2 id1=3,4`
 - 四个升降电机：
   - 前侧：`CAN1 id1=3,4`
-  - 后侧：`CAN2 id1=5,6`
+  - 后侧：`CAN2 id1=1,2`
 - 两个 grip 电机：
-  - arm：`CAN2 id1=1`
-  - turn：`CAN2 id1=2`
+  - arm：DM4310，`CAN2 id0=0x09`，内部速度模式
+  - turn：DM2325，`CAN2 id0=0x0A`，MIT 力矩模式
 - 陀螺仪：
   - `UART2`
 - 上位机串口：
@@ -176,6 +179,7 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
 | `2` | (8.55, 3.00, 0°, 0.412m) | (10.75, 2.00, -90°, 0.440m) | ~6.24s |
 | `3` | (8.55, 4.20, 0°, 0.412m) | (10.75, 2.00, -90°, 0.440m) | ~5.44s |
 | `4` | (6.40, 5.40, 0°, 0.215m) | (11.05, 3.227, 0°, 0.215m) | ~5.37s |
+| `5` | (6.40, 5.40, 0°, 0.215m) | (10.75, 2.00, -90°, 0.440m) | ~5.88s |
 
 ### 6. Grip 夹取机构
 
@@ -242,7 +246,7 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 | `0x15` | `SetMasterChassisVelocity` | `EnablePcControl && EnableWheelChassis` 且 `ctrl` 已存在 | 设置底盘车体系速度指令 | `vx*2000`, `vy*2000`, `wz*100`, `reserve x3` |
 | `0x16` | `SetGripPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 双轴关节目标，可选控制夹爪 | `arm_pos*100`, `turn_pos*100`, `clawMode(0=保持/1=开/2=闭)`, `reserve x3` |
 | `0x17` | `SetGripPresetPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 到预设姿态 | `presetId(0=Standby/1=PrepareGrab/2=Grab/3=Docking/4=KfsPickup/5=KfsStore/6=KfsRelease)`, `reserve x5` |
-| `0x18` | `StartOfflineTrajectory` | `EnablePcControl && EnableWheelChassis` 且定位已就绪 | 启动离线轨迹跟随 | `traj_id(1..4)`, `mirror(0=normal/1=mirror)`, `reserve x4` |
+| `0x18` | `StartOfflineTrajectory` | `EnablePcControl && EnableWheelChassis` 且定位已就绪 | 启动离线轨迹跟随 | `traj_id(1..5)`, `mirror(0=normal/1=mirror)`, `reserve x4` |
 | `0x19` | `PutKFS` | `EnablePutKfsAction` | 独立底盘 / 升降放卷轴动作 | `x*2000`, `y*2000`, `z*2000`, `yaw*100`, `reserve x2` |
 | `0x21` | `LidarPosture` | `EnablePcLocalization` | 输入外部位姿观测；首个满足接入条件的包触发延迟定位初始化 | `x*2000`, `y*2000`, `yaw*100`, `lidarTimestamp(ms)` |
 | `0x35` | `StepUpR1` | `EnableStepAction` | 触发上 R1 台阶动作 | `stepTarget_x*2000`, `stepTarget_y*2000`, `stepTarget_yaw*100`, `direction(0=Fwd/1=Bwd)`, `reserve x2` |
@@ -295,7 +299,7 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 
 - Grip 相关命令
   - 所有 Grip 命令均要求 `Grip::grip` 已创建、calibrated 且 enabled()
-  - `StoreKFS` / `ReleaseKFS` 需 `EnableKfsAction` 派生能力成立
+  - `StoreKFS` / `ReleaseKFS` 需 `EnableKfsAction` 派生能力成立；当前默认配置关闭 grip suction pressure sensor，因此默认构建下该能力为 false
   - `TakeSpear` / `TakeSpearRetry` 需 `EnableSpearGrabAction` 派生能力成立
   - `TakeSpearRetry` 的数据区与 `TakeSpear` 一致，但前三个 target 参数被忽略，只使用后三个 end 参数
 
@@ -351,7 +355,7 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 | `8` | `grip_arm` |
 | `9` | `grip_turn` |
 | `10` | `gyro_yaw` |
-| `11` | `GripSuctionPressure`（仅 `EnableGripSuctionPressureSensor` 时有效） |
+| `11` | `GripSuctionPressure`（仅 `EnableGripSuctionPressureSensor` 时纳入本地 required mask；当前实现固定反馈离线） |
 | `12` | `AbdomenSuctionPressure`（预留，当前未实现） |
 | `13` | 预留 |
 | `14` | `upper_host_localization`（定位流在线） |

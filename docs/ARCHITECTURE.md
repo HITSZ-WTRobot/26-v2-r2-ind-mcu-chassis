@@ -66,11 +66,12 @@ Grip::grip->startCalibration()  [条件]
 等待 motion / grip ready
   │
 Chassis::initStandaloneLocCtrl()  [无上位机定位]
-或等待 System::Init::postureReceived  [上位机定位]
-  │
-Chassis::enable()       使能底盘控制器
 Grip::grip->enable()    [条件] 使能 grip
 motion->liftAllTo(Normal) 抬升至正常高度
+  │
+等待 System::Init::inited()  [上位机辨识 / 定位首帧等最终门槛]
+  │
+Chassis::enable()       使能底盘控制器
 ```
 
 ## 3. 实时调度
@@ -85,21 +86,23 @@ motion->liftAllTo(Normal) 抬升至正常高度
 
 ## 4. 编译期形态裁剪
 
-`UserCode/project_parts.hpp` 定义 11 个主开关，并派生系统能力常量：
+`UserCode/project_parts.hpp` 定义 12 个一级开关，并派生系统能力常量。一级开关覆盖轮式底盘、升降、grip、grip suction、grip suction pressure sensor、陀螺仪、上位机定位、上位机控制、上位机串口辨识、connection table I2C 发送、Step 红外开关逻辑和腹部吸盘。
 
-```
-PROJECT_PART_ENABLE_WHEEL_CHASSIS          → EnableChassisMotion
-PROJECT_PART_ENABLE_LIFT                  → EnableChassisLocalization
-PROJECT_PART_ENABLE_GRIP                  → EnableJustEncoderLocalization
-PROJECT_PART_ENABLE_GRIP_SUCTION          → EnableEkfLocalization
-PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR
-PROJECT_PART_ENABLE_GYRO                  → EnableUpperHostProtocol
-PROJECT_PART_ENABLE_PC_LOCALIZATION       → EnableStepAction
-PROJECT_PART_ENABLE_PC_CONTROL            → EnableStepWorkflow
-PROJECT_PART_ENABLE_UPPER_HOST_IDENTIFY_INIT
-PROJECT_PART_ENABLE_CONNECTION_TABLE_I2C_TX → EnableSpearGrabAction
-PROJECT_PART_ENABLE_ABDOMEN_SUCTION       → EnableKfsAction
-```
+关键派生能力包括：
+
+| 派生能力 | 条件 |
+|----------|------|
+| `EnableChassisMotion` | `EnableWheelChassis || EnableLift` |
+| `EnableUpperHostProtocol` | `EnablePcLocalization || EnablePcControl` |
+| `EnableJustEncoderLocalization` | `EnableWheelChassis && !EnableGyro` |
+| `EnableEkfLocalization` | `EnableWheelChassis && EnableGyro` |
+| `NeedUpperHostInitPosture` | `EnablePcLocalization` |
+| `EnableStepAction` | `EnablePcControl && EnableWheelChassis && EnableLift` |
+| `EnablePutKfsAction` | `EnablePcControl && EnableWheelChassis && EnableLift` |
+| `EnableSpearGrabAction` | `EnablePcControl && EnableGrip && EnableWheelChassis && EnableLift` |
+| `EnableKfsAction` | `EnablePcControl && EnableGrip && EnableGripSuction && EnableGripSuctionPressureSensor` |
+
+当前默认配置中 `PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR=0`，因此默认构建下 `EnableKfsAction=false`。
 
 ## 5. 核心模块
 
@@ -133,6 +136,8 @@ Grip::Action::SpearGrab  → 取矛头工作流 (10状态状态机, chassis+lift
 Grip::Action::KfsStore    → 卷轴暂存/释放工作流 (7状态状态机, grip+suction)
 ```
 
+DM 电机反馈 `master_id` 当前统一配置为 `0x114`。
+
 ### 5.3 协议模块 (`UserCode/protocol/`)
 
 ```
@@ -150,7 +155,7 @@ ActionState         → 16位动作状态打包 (50Hz低优先级任务刷新)
 
 `SuctionCup` - 可复用吸盘组件：
 - 气泵 GPIO 控制 (Grip: RELAY2, Abdomen: RELAY0)
-- 可选 I2C 气压计 (XGZP6847D, addr=0x6D, I2C2)
+- 可选 I2C 气压计 (XGZP6847D, addr=0x6D, I2C2；当前在线检测尚未接入)
 - Schmitt 触发器判定 (on: -5000Pa, off: -2000Pa)
 
 ## 6. 连接状态
@@ -164,9 +169,9 @@ ActionState         → 16位动作状态打包 (50Hz低优先级任务刷新)
 | 8 | grip_arm | CAN2 DM id0=0x09 |
 | 9 | grip_turn | CAN2 DM id0=0x0A |
 | 10 | gyro_yaw | UART2 HWT101CT |
-| 11 | GripSuctionPressure | I2C2 (条件) |
+| 11 | GripSuctionPressure | 保留压力传感器连接位，当前固定反馈离线 |
 | 12 | AbdomenSuctionPressure | 预留 |
-| 14 | upper_host_localization | 定位流 watchdog (200 tick超时) |
+| 14 | upper_host_localization | 定位流 watchdog (400 tick超时) |
 | 15 | upper_host | UART3 串口链路 |
 
 ## 7. 动作状态表

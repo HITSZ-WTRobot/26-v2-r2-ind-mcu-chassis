@@ -74,10 +74,10 @@ The current hardware/software mapping in `UserCode/` is:
 - `Device::Switch::infrared_switch[0..3]` are the four red-infrared GPIO switch inputs, initialized in `UserCode/device.hpp`; their array order is the upper-host feedback order.
 - Wheel motors are DJI motors: front wheel pair on `hcan1` with `id1 = 1, 2`, rear wheel pair on `hcan2` with `id1 = 3, 4`.
 - Lift motors are also DJI motors, tracked as `Device::Motor::lift[4]`: front lift pair on `hcan1` with `id1 = 3, 4`, rear lift pair on `hcan2` with `id1 = 1, 2`.
-- Grip uses two DM motors on `hcan2`: arm is DM4310 in internal velocity mode with `id0 = 0x09` and fixed zero from `Grip::Config::Motor`; turn is DM2325 in MIT torque mode with `id0 = 0x0A` and still uses `trajectory::HomingMotorTrajectory<1>` for stall homing. Both use DM feedback `master_id = 0x00`.
+- Grip uses two DM motors on `hcan2`: arm is DM4310 in internal velocity mode with `id0 = 0x09` and fixed zero from `Grip::Config::Motor`; turn is DM2325 in MIT torque mode with `id0 = 0x0A` and still uses `trajectory::HomingMotorTrajectory<1>` for stall homing. Both use DM feedback `master_id = 0x114`.
 - Grip suction currently uses `RELAY2` as the pump GPIO, the abdomen suction uses `RELAY0`, and the grip claw uses `RELAY3`. The optional grip suction `XGZP6847D` pressure sensor sits on shared `I2C2` and is gated separately through `PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR`.
 
-`Connection::table` and `Connection::Bit` in `UserCode/connection.hpp` define the canonical connection bitmap. The upper-host localization stream uses bit14 and is considered online only while its dedicated watchdog remains fed, currently for 200 watchdog ticks after each valid `LidarPosture` frame; the upper-host UART link itself uses bit15 directly. The four lift motors occupy four independent connection bits, and the grip suction pressure sensor uses bit11 only when `ProjectParts::EnableGripSuctionPressureSensor` is enabled; if you add, remove, or repurpose a device/protocol link, update the enum, required mask, table refresh logic, and connection wait path together.
+`Connection::table` and `Connection::Bit` in `UserCode/connection.hpp` define the canonical connection bitmap. The upper-host localization stream uses bit14 and is considered online only while its dedicated watchdog remains fed, currently for 400 watchdog ticks after each valid `LidarPosture` frame; the upper-host UART link itself uses bit15 directly. The four lift motors occupy four independent connection bits, and the grip suction pressure sensor uses bit11 only when `ProjectParts::EnableGripSuctionPressureSensor` is enabled; current table refresh still writes bit11 as offline because real pressure-sensor online detection is not wired yet. If you add, remove, or repurpose a device/protocol link, update the enum, required mask, table refresh logic, and connection wait path together.
 
 Upper-host protocol behavior is likewise feature-gated:
 
@@ -88,19 +88,13 @@ Upper-host protocol behavior is likewise feature-gated:
 - Treat the first `LidarPosture` frame that satisfies the current intake conditions as the delayed initialization trigger when upper-host localization is enabled.
 - Keep step-action commands gated by `ProjectParts::EnableStepAction`, which currently means PC control + wheel chassis + lift all enabled.
 - When upper-host command IDs, payload layouts, or feedback layouts change, update `docs/upper_host_command_table.md` and `docs/upper_host_feedback_table.md` in the same change.
-- Step action commands occupy `0x30..0x35`: `0x30 StepUp200`, `0x31 StepUpResume`
-  shared by all step-up heights, `0x32 StepDown200`, `0x33 StepUp400`, and
-  `0x34 StepDown400`, plus `0x35 StepUpR1`. `StepUp200/400` share the same payload and differ only by
-  `Action::Step::Height`; `StepDown200/400` do the same. These commands keep the
-  original linear work-surface distance payload, but their fourth `uint16` is now
-  `endHeight` for both up and down actions (`0=Low lift target 0.015m`,
-  `1=High lift target 0.205m`). `0x31 StepUpResume` is a reserved legacy command
-  and currently has no effect. `0x35 StepUpR1` carries `StepTargetPos(x,y,yaw)`
-  plus direction and derives its end pose / final lift height from local R1 config.
+- R1 step commands: `0x35 StepUpR1` carries `StepTargetPos(x,y,yaw)` plus
+  direction and derives its end pose / final lift height from local R1 config.
   `0x36 StepUpR1Direct` carries `direction` plus reserved fields: `direction=0`
   keeps the existing `Step::upR1_direct(Forward)` flow, while `direction=1`
   starts the independent `Action::UpR1Switch` infrared-switch R1 flow without
-  direction remapping.
+  direction remapping. The old distance-style `0x30..0x34` Step commands are
+  deprecated and are not dispatched by the current command handler.
 - `0x19 PutKFS` carries four packed parameters `x,y,z,yaw` plus two reserved
   `uint16` fields and starts the independent `Action::PutKFS` chassis/lift
   placement action. `x/y/z` use `*2000`, `yaw` uses `*100`; `z` is the target
@@ -114,6 +108,26 @@ Upper-host protocol behavior is likewise feature-gated:
   `StepTargetPos(x,y,yaw) + EndPos(x,y,yaw)`. `StepTargetPos` is a world-frame pose
   on the selected step edge; Step internals use relative poses `R{x,y,yaw}` where
   Forward has relative yaw 0 and Backward has relative yaw 180.
+- Offline trajectory: `0x18 StartOfflineTrajectory` carries `traj_id(1..5)`,
+  `mirror(0=normal/1=mirror across X-axis)`, plus reserved fields. It requires
+  the current pose to be within 5cm(x), 5cm(y), 5deg(yaw) of the trajectory
+  start point. The trajectory points are compile-time static arrays generated at
+  500Hz by `planning/` for curves 1..3 and `planning4/` for curves 4/5, then
+  resampled to 100Hz at build time; the follower switches the chassis into Slave
+  control mode until stopped.
+  Current trajectory data (defined in `planning/dist/`; duration uses
+  `Config::TrajectoryOffline::kSpeedRatio = 0.7`):
+
+  | `traj_id` | Start (x, y, yaw deg, hm) | End (x, y, yaw deg, hm) | Duration |
+  |-----------|---------------------------|-------------------------|----------|
+  | 1 | (8.55, 1.80, 0, 0.412) | (10.75, 2.00, -90, 0.440) | ~6.78s |
+  | 2 | (8.55, 3.00, 0, 0.412) | (10.75, 2.00, -90, 0.440) | ~6.24s |
+  | 3 | (8.55, 4.20, 0, 0.412) | (10.75, 2.00, -90, 0.440) | ~5.44s |
+  | 4 | (6.40, 5.40, 0, 0.215) | (11.05, 3.227, 0, 0.215) | ~5.37s |
+  | 5 | (6.40, 5.40, 0, 0.215) | (10.75, 2.00, -90, 0.440) | ~5.88s |
+
+  When trajectory points are regenerated, the protocol/docs files must be
+  updated together.
 - Grip action commands occupy `0x40..0x46`: `0x40 TakeSpear` carries target/end posture as 6 packed `int16` values, `0x41 TakeSpearRetry` uses the same payload layout but ignores the first three target fields and only uses `endPos`, `0x42/0x43` trigger `StoreKFS/ReleaseKFS`, and `0x44..0x46` directly control grip/abdomen suction and grip claw.
 - `TakeSpear` uses `Grip::Config::SpearGrab::SafeDistance` as a fixed retreat distance and is gated by `ProjectParts::EnableSpearGrabAction`; `StoreKFS/ReleaseKFS` are gated by `ProjectParts::EnableKfsAction`.
 
