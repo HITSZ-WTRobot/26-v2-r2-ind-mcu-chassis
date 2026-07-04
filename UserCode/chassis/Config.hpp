@@ -140,7 +140,7 @@ constexpr PIDMotor::Config MotorWheelVelPIDCfg = { //
     .Kp             = 200.0f,
     .Ki             = 3.0f,
     .Kd             = 0.0f,
-    .abs_output_max = 8000.0f
+    .abs_output_max = 16384 * 0.75f
 };
 
 constexpr float WheelRadiusMM    = 50.0f;   // 轮子半径 unit mm
@@ -238,6 +238,7 @@ constexpr TrajectoryLimit DefaultTrajectoryLimit = MaxTrajectoryLimit * Trajecto
 
 #endif
 
+constexpr TrajectoryLimit DefaultMeilinLimit = MaxTrajectoryLimit * 0.4;
 /// 上 R1 动作专用底盘轨迹限制，初始与默认限制一致，便于单独调参。
 constexpr TrajectoryLimit UpR1TrajectoryLimit    = MaxTrajectoryLimit * 0.2;
 constexpr TrajectoryLimit Down400TrajectoryLimit = MaxTrajectoryLimit * 0.2;

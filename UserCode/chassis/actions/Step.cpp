@@ -275,7 +275,8 @@ bool Step::setChassisTarget(const chassis::Posture& target)
     }
     else
     {
-        plan_succeeded = Chassis::ctrl->setTargetPostureInWorld(target);
+        plan_succeeded = Chassis::ctrl->setTargetPostureInWorld(
+                target, Chassis::Config::Control::DefaultMeilinLimit);
     }
 
     if (!plan_succeeded)
