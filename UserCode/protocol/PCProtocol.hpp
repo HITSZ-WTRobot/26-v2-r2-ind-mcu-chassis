@@ -6,7 +6,9 @@
 #pragma once
 
 #include "PCCommandDef.hpp"
+#include "RingBuffer.hpp"
 #include "UartRxSync.hpp"
+#include "cmsis_os2.h"
 #include "sync/Clock.hpp"
 #include "watchdog.hpp"
 #include <array>
@@ -42,9 +44,10 @@ public:
 
     [[nodiscard]] bool isMainProtocol() const { return is_main_protocol_; }
 
-    void transmitFeedbackFrame(const std::array<uint8_t, FeedbackFrameLen>& frame);
+    bool transmitFeedbackFrame(const std::array<uint8_t, FeedbackFrameLen>& frame);
     void transmitIdentifyByte();
     void transmitTaskStep(const std::array<uint8_t, FeedbackFrameLen>& feedback_frame);
+    void queuePriorityFeedbackFrame(const std::array<uint8_t, FeedbackFrameLen>& frame);
 
     void transmitCallback();
 
@@ -69,11 +72,23 @@ private:
         Idle,
     };
 
+    using FeedbackFrame = std::array<uint8_t, FeedbackFrameLen>;
+
+    static constexpr uint32_t PriorityFeedbackQueueCapacity        = 16U;
+    static constexpr uint32_t PriorityFeedbackQueueStorageCapacity = PriorityFeedbackQueueCapacity + 1U;
+
+    bool transmitPendingPriorityFeedbackFrame();
+
     volatile TxState tx_state_{ TxState::Stopped };
 
     bool is_main_protocol_{ false };
 
+    libs::RingBuffer<FeedbackFrame, PriorityFeedbackQueueStorageCapacity> priority_feedback_queue_{};
+    FeedbackFrame priority_feedback_tx_frame_{};
+
     std::array<uint8_t, 1> identify_tx_buffer_{ IdentifyInitByte };
+
+    osMutexId_t priority_feedback_lock_{};
 
     static constexpr uint32_t TxTimeoutTicks = 5;
     service::Watchdog tx_watchdog_{};

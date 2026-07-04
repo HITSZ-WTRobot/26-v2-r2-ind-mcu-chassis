@@ -83,6 +83,7 @@ Upper-host protocol behavior is likewise feature-gated:
 
 - Create `Protocol::PCProtocol` only when `ProjectParts::EnableUpperHostProtocol` is true.
 - During the optional UART identification stage, `PCProtocol` must send only raw `0xAA` bytes on TX; once any valid frame is received, it resumes the normal feedback-frame transmitter.
+- Except for the high-frequency `LidarPosture` localization stream, every CRC-valid queued upper-host command must enqueue one immediate feedback frame whose command-owned `ActionState` subfield is briefly set to running. These priority frames must not be dropped just because UART TX DMA is busy; keep the priority feedback FIFO ahead of normal periodic feedback.
 - Even when upper-host connection bits are present in `Connection::table`, they are observability bits only and must not be folded back into the pre-calibration local readiness gate.
 - Treat the first `LidarPosture` frame that satisfies the current intake conditions as the delayed initialization trigger when upper-host localization is enabled.
 - Keep step-action commands gated by `ProjectParts::EnableStepAction`, which currently means PC control + wheel chassis + lift all enabled.

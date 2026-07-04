@@ -12,5 +12,6 @@ namespace Protocol::Feedback
 
 void registerProtocol(PCProtocol* protocol);
 void startTask();
+void sendImmediateActionState(uint16_t action_state_table);
 
 } // namespace Protocol::Feedback

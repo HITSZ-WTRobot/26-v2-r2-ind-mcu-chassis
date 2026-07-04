@@ -199,4 +199,71 @@ void updateTable()
                  currentTrajectoryOfflineState(),
                  currentInfraredSwitchState());
 }
+
+uint16_t tableWithCommandRunning(const PCCommand cmd)
+{
+    StepStatus             step                     = currentStepStatus();
+    ChassisMode            chassis_mode             = currentChassisMode();
+    bool                   chassis_curve_finished   = isChassisCurveFinished();
+    LiftStatus             lift                     = currentLiftStatus();
+    GripStatus             grip                     = currentGripStatus();
+    TrajectoryOfflineState trajectory_offline_state = currentTrajectoryOfflineState();
+
+    const auto raw_cmd = static_cast<uint8_t>(cmd);
+    if ((raw_cmd & 0xF0U) == 0x50U)
+    {
+        step = StepStatus::Running;
+    }
+    else
+    {
+        switch (cmd)
+        {
+        case PCCommand::StepUpR1:
+        case PCCommand::StepUpR1Direct:
+            step = StepStatus::Running;
+            break;
+        case PCCommand::SetChassisHeight:
+            lift = LiftStatus::Running;
+            break;
+        case PCCommand::StartOfflineTrajectory:
+            trajectory_offline_state = TrajectoryOfflineState::Running;
+            break;
+        case PCCommand::SetGripPose:
+        case PCCommand::SetGripPresetPose:
+        case PCCommand::TakeSpear:
+        case PCCommand::TakeSpearRetry:
+        case PCCommand::StoreKFS:
+        case PCCommand::ReleaseKFS:
+        case PCCommand::SetGripSuction:
+        case PCCommand::SetAbdomenSuction:
+        case PCCommand::SetGripClaw:
+            grip = GripStatus::Running;
+            break;
+        case PCCommand::StopChassis:
+            chassis_mode = ChassisMode::Stop;
+            break;
+        case PCCommand::SetMasterChassisTargetCurrentState:
+        case PCCommand::SetMasterChassisTargetPreviousCurve:
+            chassis_mode           = ChassisMode::Position;
+            chassis_curve_finished = false;
+            break;
+        case PCCommand::SetMasterChassisVelocity:
+            chassis_mode = ChassisMode::Velocity;
+            break;
+        case PCCommand::Ping:
+        case PCCommand::SlavePushChassisTrajectory:
+        case PCCommand::LidarPosture:
+        default:
+            break;
+        }
+    }
+
+    return pack(step,
+                chassis_mode,
+                chassis_curve_finished,
+                lift,
+                grip,
+                trajectory_offline_state,
+                currentInfraredSwitchState());
+}
 } // namespace Protocol::ActionState

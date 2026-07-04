@@ -5,6 +5,8 @@
  */
 #include "PCCommandHandler.hpp"
 
+#include "ActionState.hpp"
+#include "PCFeedback.hpp"
 #include "RingBuffer.hpp"
 #include "chassis/Config.hpp"
 #include "chassis/actions/Step.hpp"
@@ -145,6 +147,9 @@ void handleCommand(const Frame& frame)
         if (frame.from_main_protocol)
             System::Init::upperHostIdentified = true;
     }
+
+    if (frame.cmd != PCCommand::LidarPosture)
+        Feedback::sendImmediateActionState(ActionState::tableWithCommandRunning(frame.cmd));
 
     constexpr auto to_pos = [](const int16_t value) { return static_cast<float>(value) / 2000.0f; };
     constexpr auto to_angle = [](const int16_t v) { return static_cast<float>(v) / 100.0f; };

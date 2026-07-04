@@ -44,6 +44,7 @@ int16_t to_scaled_i16(const float value, const float scale)
 }
 
 constexpr uint32_t FeedbackPeriodMs = 10U;
+constexpr uint32_t ImmediateFeedbackQueued = 1U << 0;
 
 constexpr std::array<uint8_t, HeaderLen> FeedbackHeader = { 0xAA, 0xBB };
 
@@ -97,6 +98,8 @@ void buildFeedbackFrame(std::array<uint8_t, FeedbackFrameLen>& frame)
 
     for (;;)
     {
+        (void)osThreadFlagsWait(ImmediateFeedbackQueued, osFlagsWaitAny, FeedbackPeriodMs);
+
         buildFeedbackFrame(feedback_frame_buffer_);
 
         for (uint32_t i = 0; i < protocol_count_; ++i)
@@ -105,8 +108,6 @@ void buildFeedbackFrame(std::array<uint8_t, FeedbackFrameLen>& frame)
             if (protocol != nullptr)
                 protocol->transmitTaskStep(feedback_frame_buffer_);
         }
-
-        osDelay(FeedbackPeriodMs);
     }
 }
 } // namespace
@@ -129,6 +130,28 @@ void startTask()
     };
 
     transmit_task_ = osThreadNew(TransmitTask, nullptr, &feedback_attr);
+}
+
+void sendImmediateActionState(const uint16_t action_state_table)
+{
+    std::array<uint8_t, FeedbackFrameLen> immediate_frame{};
+    buildFeedbackFrame(immediate_frame);
+
+    auto* payload = immediate_frame.data() + HeaderLen;
+    write_u16(&payload[14], action_state_table);
+
+    const uint16_t crc = CRC16Modbus::calc(payload, FeedbackPayloadLen - 2);
+    write_u16(&payload[18], crc);
+
+    for (uint32_t i = 0; i < protocol_count_; ++i)
+    {
+        auto* protocol = protocols_[i];
+        if (protocol != nullptr)
+            protocol->queuePriorityFeedbackFrame(immediate_frame);
+    }
+
+    if (transmit_task_ != nullptr)
+        osThreadFlagsSet(transmit_task_, ImmediateFeedbackQueued);
 }
 
 } // namespace Protocol::Feedback

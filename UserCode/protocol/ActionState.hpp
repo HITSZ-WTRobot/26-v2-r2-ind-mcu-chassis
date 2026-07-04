@@ -5,6 +5,8 @@
  */
 #pragma once
 
+#include "PCCommandDef.hpp"
+
 #include <cstdint>
 
 namespace Protocol::ActionState
@@ -115,4 +117,12 @@ constexpr uint16_t pack(const StepStatus             step,
 }
 
 void updateTable();
+
+/**
+ * @brief 生成一帧命令刚收到时使用的即时运行态 ActionState。
+ *
+ * 该接口不修改周期刷新用的 `table`，只在当前真实状态基础上按命令归属覆盖对应子字段，
+ * 用于协议层额外插入一帧短暂 running / 运行态反馈。
+ */
+uint16_t tableWithCommandRunning(PCCommand cmd);
 } // namespace Protocol::ActionState

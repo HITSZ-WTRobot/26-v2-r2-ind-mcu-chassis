@@ -56,12 +56,13 @@ PCProtocol::PCProtocol(UART_HandleTypeDef* huart, const bool is_main_protocol) :
     Feedback::registerProtocol(this);
 }
 
-void PCProtocol::transmitFeedbackFrame(const std::array<uint8_t, FeedbackFrameLen>& frame)
+bool PCProtocol::transmitFeedbackFrame(const std::array<uint8_t, FeedbackFrameLen>& frame)
 {
     if (HAL_UART_Transmit_DMA(huart(), frame.data(), frame.size()) == HAL_OK)
     {
         tx_state_      = TxState::DMAActive;
         tx_watchdog_.feed(TxTimeoutTicks);
+        return true;
     }
     else
     {
@@ -76,6 +77,25 @@ void PCProtocol::transmitFeedbackFrame(const std::array<uint8_t, FeedbackFrameLe
 #ifdef DEBUG
         tx_fail_cnt_++;
 #endif
+        return false;
+    }
+}
+
+void PCProtocol::queuePriorityFeedbackFrame(const std::array<uint8_t, FeedbackFrameLen>& frame)
+{
+    if (priority_feedback_lock_ == nullptr)
+        return;
+
+    for (;;)
+    {
+        osMutexAcquire(priority_feedback_lock_, osWaitForever);
+        if (priority_feedback_queue_.push(frame))
+        {
+            osMutexRelease(priority_feedback_lock_);
+            return;
+        }
+        osMutexRelease(priority_feedback_lock_);
+        osDelay(1U);
     }
 }
 
@@ -106,6 +126,32 @@ void PCProtocol::transmitIdentifyByte()
 void PCProtocol::transmitCallback()
 {
     tx_state_ = TxState::Idle;
+}
+
+bool PCProtocol::transmitPendingPriorityFeedbackFrame()
+{
+    if (priority_feedback_lock_ == nullptr)
+        return false;
+
+    osMutexAcquire(priority_feedback_lock_, osWaitForever);
+    const auto* frame = priority_feedback_queue_.front();
+    if (frame == nullptr)
+    {
+        osMutexRelease(priority_feedback_lock_);
+        return false;
+    }
+
+    priority_feedback_tx_frame_ = *frame;
+    osMutexRelease(priority_feedback_lock_);
+
+    if (!transmitFeedbackFrame(priority_feedback_tx_frame_))
+        return true;
+
+    osMutexAcquire(priority_feedback_lock_, osWaitForever);
+    FeedbackFrame sent_frame{};
+    (void)priority_feedback_queue_.pop(sent_frame);
+    osMutexRelease(priority_feedback_lock_);
+    return true;
 }
 
 void PCProtocol::transmitTaskStep(const std::array<uint8_t, FeedbackFrameLen>& feedback_frame)
@@ -156,13 +202,20 @@ void PCProtocol::transmitTaskStep(const std::array<uint8_t, FeedbackFrameLen>& f
     if constexpr (ProjectParts::NeedUpperHostIdentifyInit)
     {
         if (isMainProtocol() && !isUpperHostIdentified())
+        {
             transmitIdentifyByte();
-        else
+        }
+        else if (!transmitPendingPriorityFeedbackFrame())
+        {
             transmitFeedbackFrame(feedback_frame);
+        }
     }
     else
     {
-        transmitFeedbackFrame(feedback_frame);
+        if (!transmitPendingPriorityFeedbackFrame())
+        {
+            transmitFeedbackFrame(feedback_frame);
+        }
     }
 }
 
@@ -170,6 +223,13 @@ bool PCProtocol::startTransmit()
 {
     if (huart()->hdmatx == nullptr || huart()->hdmatx->Init.Mode != DMA_NORMAL)
         return false;
+
+    if (priority_feedback_lock_ == nullptr)
+    {
+        priority_feedback_lock_ = osMutexNew(nullptr);
+        if (priority_feedback_lock_ == nullptr)
+            return false;
+    }
 
     tx_state_ = TxState::Idle;
     return true;
@@ -229,16 +289,16 @@ void init()
     CommandHandler::startTask();
     Feedback::startTask();
 
-    if (!pc_rx->startReceive())
-        Error_Handler();
-
     if (!pc_rx->startTransmit())
         Error_Handler();
 
-    if (!ctrl_rx.startReceive())
+    if (!ctrl_rx.startTransmit())
         Error_Handler();
 
-    if (!ctrl_rx.startTransmit())
+    if (!pc_rx->startReceive())
+        Error_Handler();
+
+    if (!ctrl_rx.startReceive())
         Error_Handler();
 }
 
