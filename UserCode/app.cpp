@@ -251,7 +251,7 @@ extern "C" void Init(void* argument)
     if constexpr (ProjectParts::EnableGrip)
     {
         if (Grip::grip != nullptr)
-            Grip::grip->startCalibration(); // 校准 Grip turn
+            Grip::grip->startCalibration();
     }
 
     while (true)
@@ -260,7 +260,7 @@ extern "C" void Init(void* argument)
         // 若未启用升降，则不阻塞启动流程。
         const bool chassis_ready = !ProjectParts::EnableLift ||
                                    (Chassis::motion != nullptr && Chassis::motion->isReady());
-        // grip 未启用时不阻塞；启用时必须 Grip turn 电机找零完成
+        // grip 未启用时不阻塞；启用时必须 Grip 大臂待机归位完成。
         const bool grip_ready = !ProjectParts::EnableGrip ||
                                 (Grip::grip != nullptr && Grip::grip->isCalibrated());
 

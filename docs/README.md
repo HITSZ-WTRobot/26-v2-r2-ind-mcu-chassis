@@ -18,7 +18,7 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
 | 启动与实时调度 | `UserCode/app.cpp`、`UserCode/system.hpp` | 组织系统初始化顺序、连接等待、校准等待、定位初始化等待，并以 `1kHz / 500Hz / 100Hz` 节拍驱动控制链路。 |
 | 设备接入与总线管理 | `UserCode/device.*`、`UserCode/connection.*` | 完成 UART 陀螺仪、UART 上位机、CAN 电机映射、周期发包与连接状态表维护。 |
 | 底盘 / 升降 / 定位 | `UserCode/chassis/` | 用统一的 `IndLiftMecanum4` 运动对象承载四轮底盘与前后双侧升降；根据开关选择 `JustEncoder` 或 `LocEKF`，并驱动 `Master` 控制器。离线轨迹跟随器 `OfflineTrajectoryFollower` 支持编译期静态轨迹的 4-DOF 回放。 |
-| 夹取机构 | `UserCode/grip/` | 管理 arm / turn 双电机轨迹、夹爪 GPIO、校准流程，若干常用姿态切换，以及 `SpearGrab` 和 `KfsStore` 两个高层动作组。 |
+| 夹取机构 | `UserCode/grip/` | 管理 arm 单电机轨迹、夹爪 GPIO、校准流程，若干常用姿态切换，以及 `SpearGrab` 和 `KfsStore` 两个高层动作组。 |
 | 上位机协议 | `UserCode/protocol/` | 解析固定帧格式的上位机命令，维护对时、位姿接入、控制指令、反馈帧发送与动作状态表。 |
 | 静态内存模型 | `UserCode/arena.cpp` | 通过静态 arena 覆盖全局 `new/delete`，适配下位机长期运行场景；设计上不依赖运行时堆释放。 |
 
@@ -120,9 +120,8 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
 - 四个升降电机：
   - 前侧：`CAN1 id1=3,4`
   - 后侧：`CAN2 id1=1,2`
-- 两个 grip 电机：
+- grip 电机：
   - arm：DM4310，`CAN2 id0=0x09`，内部速度模式
-  - turn：DM2325，`CAN2 id0=0x0A`，MIT 力矩模式
 - 陀螺仪：
   - `UART2`
 - 上位机串口：
@@ -185,7 +184,7 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
 
 `UserCode/grip/` 负责：
 
-- arm / turn 两条电机轨迹
+- arm 单电机轨迹
 - 夹爪 GPIO 开闭
 - 上电校准
 - 常用姿态切换：`toStandbyPose()`, `toPrepareGrabPose()`, `toGrabPose()`, `toDockingPose()`, `toKfsPickupPose()`, `toKfsStorePose()`, `toKfsReleasePose()`
@@ -244,7 +243,7 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 | `0x13` | `SetMasterChassisTargetCurrentState` | `EnablePcControl && EnableWheelChassis` 且 `ctrl` 已存在 | 以"当前状态"为衔接方式设置底盘目标位姿 | `x*2000`, `y*2000`, `yaw*100`, `xy_vmax*200`, `xy_amax*200`, `yaw_vmax`, `yaw_amax` |
 | `0x14` | `SetMasterChassisTargetPreviousCurve` | 同上 | 以上一条曲线为衔接方式设置底盘目标位姿 | 与 `0x13` 完全一致 |
 | `0x15` | `SetMasterChassisVelocity` | `EnablePcControl && EnableWheelChassis` 且 `ctrl` 已存在 | 设置底盘车体系速度指令 | `vx*2000`, `vy*2000`, `wz*100`, `reserve x3` |
-| `0x16` | `SetGripPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 双轴关节目标，可选控制夹爪 | `arm_pos*100`, `turn_pos*100`, `clawMode(0=保持/1=开/2=闭)`, `reserve x3` |
+| `0x16` | `SetGripPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 大臂目标，可选控制夹爪 | `arm_pos*100`, `ignored`, `clawMode(0=保持/1=开/2=闭)`, `reserve x3` |
 | `0x17` | `SetGripPresetPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 到预设姿态 | `presetId(0=Standby/1=PrepareGrab/2=Grab/3=Docking/4=KfsPickup/5=KfsStore/6=KfsRelease)`, `reserve x5` |
 | `0x18` | `StartOfflineTrajectory` | `EnablePcControl && EnableWheelChassis` 且定位已就绪 | 启动离线轨迹跟随 | `traj_id(1..5)`, `mirror(0=normal/1=mirror)`, `reserve x4` |
 | `0x19` | `PutKFS` | `EnablePutKfsAction` | 独立底盘 / 升降放卷轴动作 | `x*2000`, `y*2000`, `z*2000`, `yaw*100`, `reserve x2` |
@@ -353,7 +352,7 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 | `6` | `lift[2]`（后侧抬升 0） |
 | `7` | `lift[3]`（后侧抬升 1） |
 | `8` | `grip_arm` |
-| `9` | `grip_turn` |
+| `9` | 预留 |
 | `10` | `gyro_yaw` |
 | `11` | `GripSuctionPressure`（仅 `EnableGripSuctionPressureSensor` 时纳入本地 required mask；当前实现固定反馈离线） |
 | `12` | `AbdomenSuctionPressure`（预留，当前未实现） |

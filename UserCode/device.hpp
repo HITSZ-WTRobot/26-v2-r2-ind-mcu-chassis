@@ -76,10 +76,8 @@ inline motors::DJIMotor* lift[4]{};
  * Grip 电机。
  * 当前映射：
  * - grip_arm：DM4310，CAN2 id0 = 0x09，内部速度模式
- * - grip_turn：DM2325，CAN2 id0 = 0x0A，MIT 力矩模式
  */
 inline motors::DMMotor* grip_arm{};
-inline motors::DMMotor* grip_turn{};
 } // namespace Motor
 
 namespace Switch

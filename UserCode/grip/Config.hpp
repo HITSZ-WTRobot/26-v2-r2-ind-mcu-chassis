@@ -6,9 +6,7 @@
 
 #include "IChassisDef.hpp"
 #include "can.h"
-#include "dm.hpp"
 #include "gpio_driver.h"
-#include "homing_motor_trajectory.hpp"
 #include "motor_vel_controller.hpp"
 #include "pid_pd.hpp"
 #include "s_curve.hpp"
@@ -23,26 +21,24 @@ struct JointPose
 {
     /// 大臂目标角度，单位 deg，基于 grip 自身校准零点。
     float arm_pos;
-    /// 转向目标角度，单位 deg，基于 grip 自身校准零点。
-    float turn_pos;
 };
 
 namespace Poses
 {
 /// 待机姿态：系统空闲、KFS 释放完成后都应回到这里。
-constexpr JointPose Standby{ 75.0f, 0.0f };
+constexpr JointPose Standby{ 75.0f };
 /// 取矛启动时的第一预备姿态 unit deg
-constexpr JointPose PrepareGrab1{ 10.0f, 0.0f };
+constexpr JointPose PrepareGrab1{ 10.0f };
 /// 准备夹取姿态 2：夹爪张开，等待底盘进入最终目标。
-constexpr JointPose PrepareGrab2{ 0.0f, 0.0f };
+constexpr JointPose PrepareGrab2{ 0.0f };
 /// 夹取执行姿态：夹爪闭合，并把大臂推出完成矛头夹取。
-constexpr JointPose Grab{ 45.0f, 0.0f };
-/// 对接姿态：夹取完成后转向对接角度，等待底盘移动到最终位置。
-constexpr JointPose Docking{ 90.0f, 0.0f };
+constexpr JointPose Grab{ 45.0f };
+/// 对接姿态：夹取完成后保持大臂对接角度，等待底盘移动到最终位置。
+constexpr JointPose Docking{ 90.0f };
 /// KFS 拾取姿态：吸盘对准取料位置。
-constexpr JointPose KfsPickup{ 90.0f, 0.0f };
-/// KFS 暂存姿态：吸住卷轴后转到暂存朝向。
-constexpr JointPose KfsStore{ -80.0f, 0.0f };
+constexpr JointPose KfsPickup{ 90.0f };
+/// KFS 暂存姿态：吸住卷轴后回收到暂存角度。
+constexpr JointPose KfsStore{ -80.0f };
 /// KFS 释放姿态：释放吸住的卷轴
 inline constexpr const JointPose& KfsRelease = KfsPickup;
 } // namespace Poses
@@ -126,33 +122,7 @@ constexpr controllers::MotorVelController::Config ArmVelControllerCfg{
     .internal_set_ratio = 10,
 };
 
-/// 转向电机速度环参数，输出单位为 DM MIT 力矩 Nm。
-constexpr controllers::MotorVelController::Config TurnVelControllerCfg{
-    .pid       = { .Kp = 0.09f, .Ki = 0.0025f, .Kd = 0.0f, .abs_output_max = 4 },
-    .ctrl_mode = controllers::ControlMode::ExternalPID,
-};
-
 } // namespace Motor
-
-namespace Calibration
-{
-constexpr float TurnLockTorque = 1.0f;
-
-constexpr float    deadAngle   = 0.1f;
-constexpr uint32_t lockedTicks = 500;
-
-constexpr float TurnCalibVel = 30.0f;
-
-constexpr trajectory::HomingMotorTrajectory<1>::CalibrationConfig TurnCalibCfg = { //
-    .speed               = TurnCalibVel,
-    .max_current         = TurnLockTorque, //
-    .min_ticks           = lockedTicks,    //
-    .offset              = -130.0f,
-    .target_after_homing = Poses::Standby.turn_pos,
-    .dead_angle          = deadAngle
-};
-
-} // namespace Calibration
 
 namespace Trajectory
 {
@@ -163,14 +133,6 @@ constexpr velocity_profile::SCurveProfile::Config ArmCfg{
 };
 
 constexpr PD::Config ArmPDCfg{ .Kp = 70, .Kd = 1300, .abs_output_max = 60 };
-
-constexpr velocity_profile::SCurveProfile::Config TurnCfg{
-    .max_spd  = 360.0f,
-    .max_acc  = 720.0f,
-    .max_jerk = 1440.0f,
-};
-
-constexpr PD::Config TurnPDCfg{ .Kp = 5, .Kd = 25, .abs_output_max = 60 };
 
 } // namespace Trajectory
 

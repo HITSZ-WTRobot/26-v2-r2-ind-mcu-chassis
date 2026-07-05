@@ -179,7 +179,7 @@ infrared_switch_3        = (infrared_switch_state >> 3) & 0x1
 | `6` | `0x0040` | `lift[2]` | 后侧抬升 0，CAN2 `id1=1` |
 | `7` | `0x0080` | `lift[3]` | 后侧抬升 1，CAN2 `id1=2` |
 | `8` | `0x0100` | `grip_arm` | Grip 大臂电机 |
-| `9` | `0x0200` | `grip_turn` | Grip 转向电机 |
+| `9` | `0x0200` | 预留 | 当前未使用 |
 | `10` | `0x0400` | `gyro_yaw` | 航向陀螺仪 |
 | `11` | `0x0800` | `GripSuctionPressure` | Grip 吸盘气压计在线位（仅 `PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR=1` 时参与本地 required mask；当前实现固定反馈 `0`） |
 | `12` | `0x1000` | `AbdomenSuctionPressure` | 腹部吸盘气压计在线（预留，当前未实现） |

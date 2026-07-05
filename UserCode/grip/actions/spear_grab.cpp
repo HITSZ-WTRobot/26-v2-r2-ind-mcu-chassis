@@ -81,7 +81,7 @@ void SpearGrab::reportGripPlanFailure()
     }
 
     Diagnostics::SpearGrabAction::GripFailureRecords axes{};
-    // Grip 姿态由 arm / turn 两轴组成，对应 axis0 / axis1。
+    // Grip 姿态当前仅由 arm 轴组成，对应 axis0。
     for (uint8_t axis = 0; axis < Diagnostics::SpearGrabAction::GripAxisCount; ++axis)
     {
         if ((mask & static_cast<uint8_t>(1U << axis)) != 0U)

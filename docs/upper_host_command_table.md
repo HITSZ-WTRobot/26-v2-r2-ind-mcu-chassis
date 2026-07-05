@@ -28,7 +28,7 @@
 |-----------------------------|-----------------------------------|
 | 位置 `x/y`                    | `int16 = value_m * 2000`          |
 | 偏航 `yaw`                    | `int16 = value_deg * 100`         |
-| Grip 关节角 `arm_pos/turn_pos` | `int16 = value_deg * 100`         |
+| Grip 大臂角 `arm_pos`           | `int16 = value_deg * 100`         |
 | 线速度 `vx/vy`                 | `int16 = value_mps * 2000`        |
 | 角速度 `wz`                    | `int16 = value_degps * 100`       |
 | 底盘高度                        | `int16 = chassis_height_m * 2000` |
@@ -52,7 +52,7 @@
 | `0x13`       | `SetMasterChassisTargetCurrentState`  | `x(int16), y(int16), yaw(int16), xy_vmax(uint12), xy_amax(uint12), yaw_vmax(uint12), yaw_amax(uint12)`        | Master 模式目标位姿，轨迹从当前状态衔接。                                |
 | `0x14`       | `SetMasterChassisTargetPreviousCurve` | 与 `0x13` 相同                                                                                                   | Master 模式目标位姿，轨迹沿上一条曲线衔接。                               |
 | `0x15`       | `SetMasterChassisVelocity`            | `vx(int16), vy(int16), wz(int16), reserve(uint16), reserve(uint16), reserve(uint16)`                          | Master 模式车体系速度指令。                                       |
-| `0x16`       | `SetGripPose`                         | `arm_pos(int16), turn_pos(int16), clawMode(uint16), reserve(uint16), reserve(uint16), reserve(uint16)`        | 设置 Grip 双轴关节目标和可选夹爪状态。                                  |
+| `0x16`       | `SetGripPose`                         | `arm_pos(int16), ignored(uint16), clawMode(uint16), reserve(uint16), reserve(uint16), reserve(uint16)`        | 设置 Grip 大臂目标和可选夹爪状态。                                      |
 | `0x17`       | `SetGripPresetPose`                   | `presetId(uint16), reserve(uint16), reserve(uint16), reserve(uint16), reserve(uint16), reserve(uint16)`       | 设置 Grip 到预设姿态。                                          |
 | `0x18`       | `StartOfflineTrajectory`              | `traj_id(uint16), mirror(uint16), reserve(uint16), reserve(uint16), reserve(uint16), reserve(uint16)`        | 启动离线轨迹跟随，仅姿态在轨迹起点容差内时接受。                              |
 | `0x19`       | `PutKFS`                              | `x(int16), y(int16), z(int16), yaw(int16), reserve(uint16), reserve(uint16)`                                  | 独立底盘 / 升降放卷轴动作。                                        |
@@ -131,7 +131,7 @@
 | 字段         | 类型       | 说明                                |
 |------------|----------|-----------------------------------|
 | `arm_pos`  | `int16`  | Grip 大臂目标角，单位 deg，编码为 `deg * 100` |
-| `turn_pos` | `int16`  | Grip 转向目标角，单位 deg，编码为 `deg * 100` |
+| `ignored`  | `uint16` | 历史 `turn_pos` 字段，当前直接忽略，不要求为 0 |
 | `clawMode` | `uint16` | `0=保持当前夹爪状态`, `1=张开夹爪`, `2=闭合夹爪`  |
 | `reserve0` | `uint16` | 预留，当前忽略                           |
 | `reserve1` | `uint16` | 预留，当前忽略                           |
@@ -141,7 +141,7 @@
 
 - 该命令仅在 `PROJECT_PART_ENABLE_PC_CONTROL=1` 且 `PROJECT_PART_ENABLE_GRIP=1` 时生效。
 - 下位机要求 `Grip::grip` 已创建且已经 `enable()`；未完成回零校准或未使能时会忽略该命令。
-- 内部等价于调用 `Grip::grip->toJointPose({arm_pos, turn_pos})`，使用 grip 本地轨迹限幅参数。
+- 内部等价于调用 `Grip::grip->toJointPose({arm_pos})`，使用 grip 本地轨迹限幅参数。
 - `clawMode` 为 `0` 或非 `1/2` 值时不会改变当前夹爪状态。
 - 这是低层直接姿态命令；若高层 Grip 动作组仍在运行，后续动作阶段可能再次下发自己的姿态目标，上位机应避免混用。
 

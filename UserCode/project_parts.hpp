@@ -15,7 +15,7 @@
  * 十二个一级开关分别代表：
  * 1. 底盘（四个底盘电机组成的 mecanum4 平面运动部分）
  * 2. 升降（两个抬升电机组成的抬升机构）
- * 3. grip（夹取机构本体：arm / turn / claw）
+ * 3. grip（夹取机构本体：arm / claw）
  * 4. grip suction（挂在 grip 上的吸盘）
  * 5. grip suction pressure sensor（挂在吸盘上的气压计）
  * 6. 腹部吸盘（位于车体腹部的独立吸盘，当前不连气压计）
@@ -59,7 +59,7 @@
 #    define PROJECT_PART_ENABLE_LIFT 1
 #endif
 
-/// 启用夹取机构本体，包括 arm / turn 电机、夹爪 GPIO，以及取矛头动作组。
+/// 启用夹取机构本体，包括 arm 电机、夹爪 GPIO，以及取矛头动作组。
 #ifndef PROJECT_PART_ENABLE_GRIP
 #    define PROJECT_PART_ENABLE_GRIP 1
 #endif

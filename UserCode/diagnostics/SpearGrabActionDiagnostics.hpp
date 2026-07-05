@@ -31,7 +31,7 @@ struct Context
 using ChassisSCurveFailureRecord = chassis::controller::Master::SCurveFailureRecord;
 using GripSCurveFailureInfo      = velocity_profile::SCurveProfile::FailureInfo;
 
-inline constexpr uint8_t GripAxisCount = 2U;
+inline constexpr uint8_t GripAxisCount = 1U;
 
 struct GripAxisFailureRecord
 {

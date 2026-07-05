@@ -70,7 +70,7 @@ void KfsStore::reportGripPlanFailure()
     }
 
     Diagnostics::KfsStoreAction::GripFailureRecords axes{};
-    // Grip 组合姿态按 arm / turn 两轴展开到 S 曲线记录里。
+    // Grip 姿态当前仅按 arm 轴展开到 S 曲线记录里。
     for (uint8_t axis = 0; axis < Diagnostics::KfsStoreAction::GripAxisCount; ++axis)
     {
         if ((mask & static_cast<uint8_t>(1U << axis)) != 0U)

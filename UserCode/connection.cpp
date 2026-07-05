@@ -77,7 +77,6 @@ void encode_connection_table(uint8_t payload[2], const uint16_t value)
     if constexpr (ProjectParts::EnableGrip)
     {
         required |= mask(Bit::GripArm);
-        required |= mask(Bit::GripTurn);
     }
 
     if constexpr (ProjectParts::EnableGripSuctionPressureSensor)
@@ -187,7 +186,6 @@ void updateTable()
     if constexpr (ProjectParts::EnableGrip)
     {
         set_bit(current, Bit::GripArm, is_connected(Device::Motor::grip_arm));
-        set_bit(current, Bit::GripTurn, is_connected(Device::Motor::grip_turn));
     }
 
     if constexpr (ProjectParts::EnableGripSuctionPressureSensor)

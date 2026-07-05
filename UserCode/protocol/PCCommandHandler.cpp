@@ -372,8 +372,9 @@ void handleCommand(const Frame& frame)
             if (Grip::grip == nullptr || !Grip::grip->enabled())
                 break;
 
-            const Grip::Config::JointPose pose{ .arm_pos  = to_angle(read_i16(&data[0])),
-                                                .turn_pos = to_angle(read_i16(&data[2])) };
+            // data[2..3] is the legacy turn_pos field. The turn axis is now mechanically fixed
+            // at 0 deg, so the firmware keeps the frame layout but ignores that field.
+            const Grip::Config::JointPose pose{ .arm_pos = to_angle(read_i16(&data[0])) };
 
             switch (read_u16(&data[4]))
             {

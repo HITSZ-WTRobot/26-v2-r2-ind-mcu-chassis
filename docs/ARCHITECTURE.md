@@ -129,7 +129,6 @@ Chassis::offline_trajectory → OfflineTrajectoryFollower  (离线轨迹)
 ```
 Grip::grip  → Grip 对象
                 ├── arm: MotorVelController + MotorTrajectory<1> (DM4310, velocity模式)
-                ├── turn: MotorVelController + HomingMotorTrajectory<1> (DM2325, MIT torque模式)
                 └── claw: GPIO (RELAY3)
 
 Grip::Action::SpearGrab  → 取矛头工作流 (10状态状态机, chassis+lift+grip 组合动作)
@@ -167,7 +166,7 @@ ActionState         → 16位动作状态打包 (50Hz低优先级任务刷新)
 | 0-3 | wheel[0-3] | CAN1 id1=1,2 / CAN2 id1=3,4 |
 | 4-7 | lift[0-3] | CAN1 id1=3,4 / CAN2 id1=1,2 |
 | 8 | grip_arm | CAN2 DM id0=0x09 |
-| 9 | grip_turn | CAN2 DM id0=0x0A |
+| 9 | 预留 | - |
 | 10 | gyro_yaw | UART2 HWT101CT |
 | 11 | GripSuctionPressure | 保留压力传感器连接位，当前固定反馈离线 |
 | 12 | AbdomenSuctionPressure | 预留 |
@@ -199,7 +198,6 @@ ActionState         → 16位动作状态打包 (50Hz低优先级任务刷新)
 | 轮电机 x4 | CAN1(前), CAN2(后) | DJI |
 | 升降电机 x4 | CAN1(前), CAN2(后) | DJI |
 | Grip Arm | CAN2 | DM4310 (id0=0x09, velocity) |
-| Grip Turn | CAN2 | DM2325 (id0=0x0A, MIT torque) |
 | Grip Suction | RELAY2 | GPIO |
 | Abdomen Suction | RELAY0 | GPIO |
 | Grip Claw | RELAY3 | GPIO |

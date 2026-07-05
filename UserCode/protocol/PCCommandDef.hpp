@@ -62,7 +62,7 @@ enum class PCCommand : uint8_t
 
     /// 设置 GripPose
     /// |      int16       |      int16       |   uint16  | uint16  | uint16  | uint16  |
-    /// | arm_pos(deg)*100 | turn_pos(deg)*100| clawMode  | reserve | reserve | reserve |
+    /// | arm_pos(deg)*100 | ignored          | clawMode  | reserve | reserve | reserve |
     /// @param clawMode: 0=保持当前夹爪状态，1=张开夹爪，2=闭合夹爪。
     SetGripPose = 0x16,
 

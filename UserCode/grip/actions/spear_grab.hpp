@@ -103,7 +103,7 @@ private:
     [[nodiscard]] bool canStart() const;
     /** @brief 发生不可继续的错误时停车并收敛到 Done。 */
     void abort(Diagnostics::SpearGrabAction::Reason reason);
-    /** @brief Grip 双轴姿态规划失败时上报详细轴信息并中止动作。 */
+    /** @brief Grip 姿态规划失败时上报详细轴信息并中止动作。 */
     void reportGripPlanFailure();
     /** @brief 底盘 Master 轨迹规划失败时上报详细轴信息并中止动作。 */
     void reportChassisPlanFailure();

@@ -200,18 +200,6 @@ void motor_grip_init()
              .reverse            = false,
              .reduction_rate     = 1.0f,
     });
-    Motor::grip_turn = new motors::DMMotor({
-            .hcan           = &hcan2,
-            .id0            = 0x0AU,
-            .type           = motors::DMMotor::Type::S2325_1EC,
-            .mode           = motors::DMMotor::Mode::MIT,
-            .pos_max_rad    = 3.14159,
-            .vel_max_rad    = 63,
-            .tor_max        = 5,
-            .auto_zero      = true,
-            .reverse        = false,
-            .reduction_rate = 1.0f,
-    });
 }
 
 [[nodiscard]] bool has_dji_motor_on_can1()
@@ -251,8 +239,6 @@ void dm_motor_pings()
     {
         if (Motor::grip_arm != nullptr)
             Motor::grip_arm->ping();
-        if (Motor::grip_turn != nullptr)
-            Motor::grip_turn->ping();
     }
 }
 

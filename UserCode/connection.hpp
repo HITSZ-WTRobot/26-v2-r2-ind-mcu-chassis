@@ -20,7 +20,6 @@ enum class Bit : uint8_t
     LiftRear0             = 6,
     LiftRear1             = 7,
     GripArm               = 8,
-    GripTurn              = 9,
     GyroYaw               = 10,
     GripSuctionPressure   = 11,
     AbdomenSuctionPressure = 12,
@@ -41,7 +40,7 @@ enum class Bit : uint8_t
  * - bit6  : lift[2]（后侧抬升 0）
  * - bit7  : lift[3]（后侧抬升 1）
  * - bit8  : grip_arm
- * - bit9  : grip_turn
+ * - bit9  : 预留
  * - bit10 : gyro_yaw
  * - bit11 : grip suction pressure（仅在启用吸盘气压计编译开关时有效）
  * - bit12 : abdomen suction pressure（仅在启用腹部吸盘气压计编译开关时有效，当前未实现）
