@@ -140,13 +140,13 @@ void PutKFS::put(const float x, const float y, const float z, const float yaw)
 
     Chassis::ctrl->stop();
 
-    if (!setChassisTarget(targetRelativePosture(PrepareRelativePosture)))
+    if (!setChassisTarget(targetRelativePosture(Prepare1RelativePosture)))
         return;
 
     if (!moveLiftAll(target_lift_pos_))
         return;
 
-    state_ = State::S01_ToPrepare;
+    state_ = State::S01_ToPrepare1;
     osThreadFlagsSet(task_, FlagStart);
 }
 
@@ -157,7 +157,7 @@ void PutKFS::update()
     case State::Idle:
     case State::Done:
         break;
-    case State::S01_ToPrepare:
+    case State::S01_ToPrepare1:
     {
         if (Chassis::motion == nullptr)
         {
@@ -168,18 +168,32 @@ void PutKFS::update()
         }
 
         const auto rel = currentRelativeToTarget();
-        if (std::fabs(rel.y) < PrepareYThreshold &&
-            std::fabs(chassis::Posture::yawError(rel.yaw, 0.0f)) < PrepareYawThreshold &&
+        if (std::fabs(rel.y) < Prepare1YThreshold &&
+            std::fabs(chassis::Posture::yawError(rel.yaw, 0.0f)) < Prepare1YawThreshold &&
+            Chassis::motion->isLiftAllFinished())
+        {
+            if (!setChassisTarget(Prepare2RelativePosture))
+                return;
+
+            state_ = State::S01_ToPrepare1;
+        }
+        break;
+    }
+    case State::S02_ToPrepare2:
+    {
+        const auto rel = currentRelativeToTarget();
+        if (std::fabs(rel.y) < Prepare2YThreshold &&
+            std::fabs(chassis::Posture::yawError(rel.yaw, 0.0f)) < Prepare2YawThreshold &&
             Chassis::motion->isLiftAllFinished())
         {
             if (!setChassisTarget(target_posture_))
                 return;
 
-            state_ = State::S02_ToTarget;
+            state_ = State::S03_ToTarget;
         }
         break;
     }
-    case State::S02_ToTarget:
+    case State::S03_ToTarget:
         if (Chassis::ctrl == nullptr)
         {
             Diagnostics::StepAction::report(diagnosticContext(),

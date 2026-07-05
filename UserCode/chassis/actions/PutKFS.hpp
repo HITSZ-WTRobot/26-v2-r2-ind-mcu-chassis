@@ -26,8 +26,9 @@ public:
     {
         Idle,
 
-        S01_ToPrepare,
-        S02_ToTarget,
+        S01_ToPrepare1,
+        S02_ToPrepare2,
+        S03_ToTarget,
 
         Done,
     };
@@ -50,9 +51,12 @@ public:
     [[nodiscard]] bool isRunning() const { return !isIdle() && !isFinished(); }
 
 private:
-    static constexpr chassis::Posture PrepareRelativePosture{ -0.4f, 0.0f, 0.0f };
-    static constexpr float            PrepareYThreshold   = 0.05f;
-    static constexpr float            PrepareYawThreshold = 1.0f;
+    static constexpr chassis::Posture Prepare1RelativePosture{ -1.4f, 0.0f, 0.0f };
+    static constexpr chassis::Posture Prepare2RelativePosture{ -0.4f, 0.0f, 0.0f };
+    static constexpr float            Prepare1YThreshold   = 0.05f;
+    static constexpr float            Prepare2YThreshold   = 0.01f;
+    static constexpr float            Prepare1YawThreshold = 1.0f;
+    static constexpr float            Prepare2YawThreshold = 0.5f;
 
     osThreadId_t task_{};
 
