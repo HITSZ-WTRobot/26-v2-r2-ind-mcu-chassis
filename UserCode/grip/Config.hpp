@@ -75,16 +75,16 @@ constexpr float 小机械臂ZMM    = 81.5f;
 constexpr float 取矛Y绝对值MM = 小机械臂臂长MM + -小机械臂XMM;
 constexpr float 取矛Y绝对值   = 取矛Y绝对值MM * 1e-3f;
 
-constexpr float LiftExecuteChassisHeightMM = 矛头架高度MM + 夹爪厚度MM / 2 - 小机械臂ZMM + 12;
+constexpr float LiftExecuteChassisHeightMM = 矛头架高度MM + 夹爪厚度MM / 2 - 小机械臂ZMM + 6;
 
 constexpr float LiftExecute = Chassis::Config::Lift::chassisHeightToLiftPosition(
         LiftExecuteChassisHeightMM * 1e-3f);
 
-constexpr uint32_t ClawCloseDelayMs  = 100U;  // 目标位合爪后的保持等待时间 unit ms
+constexpr uint32_t ClawCloseDelayMs  = 200U;  // 目标位合爪后的保持等待时间 unit ms
 constexpr float    PostGrabLiftRaise = 0.06f; // 合爪后 lift 继续抬高的距离 unit m
 
 // 夹取完成后的对接高度 unit m
-constexpr float LiftDocking = Chassis::Config::Lift::chassisHeightToLiftPosition(0.299);
+constexpr float LiftDocking = Chassis::Config::Lift::chassisHeightToLiftPosition(0.304);
 
 constexpr float PrepareXThreshold     = 0.005f;
 constexpr float PrepareYThreshold     = 0.003f; // prepare 阶段允许的侧向误差 unit m
