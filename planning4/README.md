@@ -53,7 +53,7 @@ obstacles:
 
 The inflated footprint uses the 0.760 m by 0.520 m chassis rectangle plus the
 5 cm collision expansion. If the inflated footprint intersects Zone2, the
-verifier requires `yaw=0deg` and `h=0.3`.
+verifier requires `yaw=0deg` and `h=0.25`.
 
 ## Pipeline
 
@@ -79,7 +79,7 @@ The verifier checks:
 - h-axis bounds and velocity/acceleration limits.
 - The exact `master/path_mecanum4` wheel-speed transform.
 - Wheel speed limit `160 rad/s` and wheel acceleration limit `60 rad/s^2`.
-- Zone2 `yaw=0deg` and `h=0.3`.
+- Zone2 `yaw=0deg` and `h=0.25`.
 - Swept inflated-footprint collision samples between exported trajectory points.
 - At least 75% of trajectory time near wheel speed or wheel acceleration limits.
 

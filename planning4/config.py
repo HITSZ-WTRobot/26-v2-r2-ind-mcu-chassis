@@ -95,10 +95,10 @@ LIMITS = Limits(
 )
 
 # h 轴高度范围与下行加速度峰值优化偏好。
-# Zone2 高度另由 ZONE2_REQUIRED_H 独立固定为 0.3m。
+# Zone2 高度另由 ZONE2_REQUIRED_H 独立固定为 0.25m。
 H_MIN = 0.215
 H_MAX = 0.44
-ZONE2_REQUIRED_H = 0.3
+ZONE2_REQUIRED_H = 0.25
 H_DOWN_ACCEL_PEAK_WEIGHT = 1e-3
 
 # ============================================================

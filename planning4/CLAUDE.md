@@ -43,7 +43,7 @@ Zone 1,2,3,4 以外的区域
 
 ## 限制：
 
-1. 当底盘矩形部分任意位置落入 Zone2 时，认为其位于 Zone2. 底盘在 Zone2 中必须具有 yaw = 0deg, h = 0.3
+1. 当底盘矩形部分任意位置落入 Zone2 时，认为其位于 Zone2. 底盘在 Zone2 中必须具有 yaw = 0deg, h = 0.25
 2. 底盘约束必须符合 /home/syhanjin/workspace/robocon2026/master/path_mecanum4 中的变换关系和轮速/加速约束，轮速限制 160rad/s, 轮加速度限制 60rad/s^2
 3. 膨胀底盘区域完全不能碰到障碍物，这是硬约束
 4. x, y, yaw 三轴必须联合优化；h 轴可以独立优化
