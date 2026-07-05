@@ -79,11 +79,6 @@ void encode_connection_table(uint8_t payload[2], const uint16_t value)
         required |= mask(Bit::GripArm);
     }
 
-    if constexpr (ProjectParts::EnableGripSuctionPressureSensor)
-    {
-        required |= mask(Bit::GripSuctionPressure);
-    }
-
     // 腹部吸盘气压计当前未启用/实现，暂不纳入 required_mask。
 
     if constexpr (ProjectParts::EnableGyro)
@@ -186,11 +181,6 @@ void updateTable()
     if constexpr (ProjectParts::EnableGrip)
     {
         set_bit(current, Bit::GripArm, is_connected(Device::Motor::grip_arm));
-    }
-
-    if constexpr (ProjectParts::EnableGripSuctionPressureSensor)
-    {
-        set_bit(current, Bit::GripSuctionPressure, false);
     }
 
     if constexpr (ProjectParts::EnableAbdomenSuction)

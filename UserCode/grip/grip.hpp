@@ -63,12 +63,6 @@ public:
     bool toGrabPose();
     /** @brief 前往对接姿态。 */
     bool toDockingPose();
-    /** @brief 前往 KFS 拾取姿态。 */
-    bool toKfsPickupPose();
-    /** @brief 前往 KFS 暂存姿态。 */
-    bool toKfsStorePose();
-    /** @brief 前往 KFS 释放姿态。 */
-    bool toKfsReleasePose();
     /** @brief 不附带夹爪语义，直接规划到指定关节位姿。 */
     bool toJointPose(const Config::JointPose& pose);
 

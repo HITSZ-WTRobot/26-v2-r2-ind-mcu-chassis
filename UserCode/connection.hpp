@@ -21,7 +21,7 @@ enum class Bit : uint8_t
     LiftRear1             = 7,
     GripArm               = 8,
     GyroYaw               = 10,
-    GripSuctionPressure   = 11,
+    Reserved11            = 11,
     AbdomenSuctionPressure = 12,
     UpperHostLocalization = 14,
     UpperHost             = 15,
@@ -42,7 +42,7 @@ enum class Bit : uint8_t
  * - bit8  : grip_arm
  * - bit9  : 预留
  * - bit10 : gyro_yaw
- * - bit11 : grip suction pressure（仅在启用吸盘气压计编译开关时有效）
+ * - bit11 : 预留（旧 grip suction pressure）
  * - bit12 : abdomen suction pressure（仅在启用腹部吸盘气压计编译开关时有效，当前未实现）
  * - bit13 : 预留
  * - bit14 : upper_host_localization

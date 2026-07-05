@@ -69,8 +69,7 @@ enum class PCCommand : uint8_t
     /// 设置 Grip 到预设姿态
     /// |  uint16  | uint16  | uint16  | uint16  | uint16  | uint16  |
     /// | presetId | reserve | reserve | reserve | reserve | reserve |
-    /// @param presetId: 0=Standby, 1=PrepareGrab, 2=Grab, 3=Docking,
-    ///                  4=KfsPickup, 5=KfsStore, 6=KfsRelease.
+    /// @param presetId: 0=Standby, 1=PrepareGrab, 2=Grab, 3=Docking.
     SetGripPresetPose = 0x17,
 
     /// 启动离线轨迹跟随
@@ -124,14 +123,8 @@ enum class PCCommand : uint8_t
     /// |     int16   |     int16   |        int16      |   int16  |   int16  |      int16     |
     /// |target_x*2000|target_y*2000|target_yaw(deg)*100|end_x*2000|end_y*2000|end_yaw(deg)*100|
     TakeSpearRetry = 0x41,
-    /// 启动 KFS 暂存动作组。
-    StoreKFS = 0x42,
-    /// 启动 KFS 释放动作组。
-    ReleaseKFS = 0x43,
-    /// 控制 Grip 吸盘开关
-    /// | uint16  | uint16  | uint16  | uint16  | uint16  | uint16  |
-    /// | on(0/1) | reserve | reserve | reserve | reserve | reserve |
-    SetGripSuction = 0x44,
+    /// 0x42 / 0x43 曾用于 KFS 暂存 / 释放动作组，当前保留且不再分发。
+    /// 0x44 曾用于 Grip 吸盘开关，当前保留且不再分发。
     /// 控制腹部吸盘开关
     /// | uint16  | uint16  | uint16  | uint16  | uint16  | uint16  |
     /// | on(0/1) | reserve | reserve | reserve | reserve | reserve |

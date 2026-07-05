@@ -11,7 +11,6 @@
 #include "chassis/chassis.hpp"
 #include "cmsis_os2.h"
 #include "device.hpp"
-#include "grip/actions/roller_store.hpp"
 #include "grip/actions/spear_grab.hpp"
 #include "grip/grip.hpp"
 #include "main.h"
@@ -118,25 +117,6 @@ GripStatus currentGripStatus()
         return GripStatus::Calibrating;
 
     const auto& spear = Grip::Action::SpearGrab::inst();
-
-    if constexpr (ProjectParts::EnableKfsAction)
-    {
-        const auto& kfs = Grip::Action::KfsStore::inst();
-
-        if (kfs.workflowPhase() == Grip::Action::KfsStore::WorkflowPhase::Release)
-        {
-            return kfs.isRunning() ? GripStatus::KfsRelease : GripStatus::Done;
-        }
-
-        if (kfs.workflowPhase() == Grip::Action::KfsStore::WorkflowPhase::Store)
-        {
-            if (kfs.isRunning())
-                return GripStatus::KfsStore;
-
-            if (kfs.isFinished())
-                return GripStatus::Done;
-        }
-    }
 
     if (spear.isRunning())
         return GripStatus::TakingSpear;
@@ -251,10 +231,6 @@ uint16_t tableWithCommandRunning(const PCCommand cmd)
         case PCCommand::SetGripPresetPose:
         case PCCommand::TakeSpear:
         case PCCommand::TakeSpearRetry:
-        case PCCommand::StoreKFS:
-        case PCCommand::ReleaseKFS:
-        case PCCommand::SetGripSuction:
-        case PCCommand::SetAbdomenSuction:
         case PCCommand::SetGripClaw:
             grip = GripStatus::Running;
             break;

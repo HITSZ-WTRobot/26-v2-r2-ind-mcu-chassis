@@ -124,15 +124,15 @@ infrared_switch_3        = (infrared_switch_state >> 3) & 0x1
 | --- | --- | --- |
 | `0` | `Calibrating` | Grip 仍在初始化 / 未校准完成 |
 | `1` | `TakingSpear` | 取矛头动作执行中 |
-| `2` | `KfsStore` | 卷轴临时存放动作执行中 |
-| `3` | `KfsRelease` | 卷轴释放动作执行中 |
+| `2` | `Reserved2` | 保留，旧 KFS 暂存动作状态，当前不会主动产生 |
+| `3` | `Reserved3` | 保留，旧 KFS 释放动作状态，当前不会主动产生 |
 | `5` | `Done` | 动作执行完成 / 空闲 |
 | `6` | `Running` | 直接姿态控制运行中（SetGripPose / SetGripPresetPose 等） |
 
 补充：
 
 - `GripStatus::Done` 为缺省空闲状态，无动作时保持此值。
-- `KfsStore / KfsRelease` 的区分来自 KFS 动作内部记录的 `workflowPhase`。
+- `2/3` 为兼容旧反馈布局而保留，当前固件逻辑不会主动输出。
 
 ### 3.6 `TrajectoryOfflineState`
 
@@ -181,7 +181,7 @@ infrared_switch_3        = (infrared_switch_state >> 3) & 0x1
 | `8` | `0x0100` | `grip_arm` | Grip 大臂电机 |
 | `9` | `0x0200` | 预留 | 当前未使用 |
 | `10` | `0x0400` | `gyro_yaw` | 航向陀螺仪 |
-| `11` | `0x0800` | `GripSuctionPressure` | Grip 吸盘气压计在线位（仅 `PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR=1` 时参与本地 required mask；当前实现固定反馈 `0`） |
+| `11` | `0x0800` | `Reserved` | 旧 Grip 吸盘气压计在线位，当前不再使用 |
 | `12` | `0x1000` | `AbdomenSuctionPressure` | 腹部吸盘气压计在线（预留，当前未实现） |
 | `13` | `0x2000` | Reserved | 预留 |
 | `14` | `0x4000` | `upper_host_localization` | 上位机定位流在线 |
@@ -192,7 +192,7 @@ infrared_switch_3        = (infrared_switch_state >> 3) & 0x1
 - `bit14` 表示“定位流在线”，不是单纯“UART 收到过数据”。
 - 当前实现中，只有收到来自主上位机链路且当前对时已稳定的合法 `LidarPosture` 帧后才会喂定位流 watchdog；watchdog 超时后 `bit14` 会自动清零。
 - 当前定位流 watchdog 超时时间为收到最后一帧合法 `LidarPosture` 后 `400` 个 watchdog tick。
-- `bit11 GripSuctionPressure` 当前只是保留的连接位：即使编译打开 grip suction pressure sensor，`Connection::updateTable()` 也仍固定写入离线，尚未接入真实气压计在线检测。
+- `bit11` 是旧 Grip 吸盘气压计在线位，当前只作为保留位。
 - `bit15` 表示上位机串口链路本身在线。
 
 ## 5. 当前反馈字段与上位机建议

@@ -18,7 +18,7 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
 | 启动与实时调度 | `UserCode/app.cpp`、`UserCode/system.hpp` | 组织系统初始化顺序、连接等待、校准等待、定位初始化等待，并以 `1kHz / 500Hz / 100Hz` 节拍驱动控制链路。 |
 | 设备接入与总线管理 | `UserCode/device.*`、`UserCode/connection.*` | 完成 UART 陀螺仪、UART 上位机、CAN 电机映射、周期发包与连接状态表维护。 |
 | 底盘 / 升降 / 定位 | `UserCode/chassis/` | 用统一的 `IndLiftMecanum4` 运动对象承载四轮底盘与前后双侧升降；根据开关选择 `JustEncoder` 或 `LocEKF`，并驱动 `Master` 控制器。离线轨迹跟随器 `OfflineTrajectoryFollower` 支持编译期静态轨迹的 4-DOF 回放。 |
-| 夹取机构 | `UserCode/grip/` | 管理 arm 单电机轨迹、夹爪 GPIO、校准流程，若干常用姿态切换，以及 `SpearGrab` 和 `KfsStore` 两个高层动作组。 |
+| 夹取机构 | `UserCode/grip/` | 管理 arm 单电机轨迹、夹爪 GPIO、校准流程，若干常用姿态切换，以及 `SpearGrab` 高层动作组。 |
 | 上位机协议 | `UserCode/protocol/` | 解析固定帧格式的上位机命令，维护对时、位姿接入、控制指令、反馈帧发送与动作状态表。 |
 | 静态内存模型 | `UserCode/arena.cpp` | 通过静态 arena 覆盖全局 `new/delete`，适配下位机长期运行场景；设计上不依赖运行时堆释放。 |
 
@@ -187,10 +187,9 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
 - arm 单电机轨迹
 - 夹爪 GPIO 开闭
 - 上电校准
-- 常用姿态切换：`toStandbyPose()`, `toPrepareGrabPose()`, `toGrabPose()`, `toDockingPose()`, `toKfsPickupPose()`, `toKfsStorePose()`, `toKfsReleasePose()`
-- 两个高层动作组：
+- 常用姿态切换：`toStandbyPose()`, `toPrepareGrabPose()`, `toGrabPose()`, `toDockingPose()`
+- 高层动作组：
   - `SpearGrab`：取矛头工作流（chassis + lift + grip 组合动作）
-  - `KfsStore`：卷轴暂存/释放工作流（仅 grip + suction）
 
 grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独使能。
 
@@ -244,7 +243,7 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 | `0x14` | `SetMasterChassisTargetPreviousCurve` | 同上 | 以上一条曲线为衔接方式设置底盘目标位姿 | 与 `0x13` 完全一致 |
 | `0x15` | `SetMasterChassisVelocity` | `EnablePcControl && EnableWheelChassis` 且 `ctrl` 已存在 | 设置底盘车体系速度指令 | `vx*2000`, `vy*2000`, `wz*100`, `reserve x3` |
 | `0x16` | `SetGripPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 大臂目标，可选控制夹爪 | `arm_pos*100`, `ignored`, `clawMode(0=保持/1=开/2=闭)`, `reserve x3` |
-| `0x17` | `SetGripPresetPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 到预设姿态 | `presetId(0=Standby/1=PrepareGrab/2=Grab/3=Docking/4=KfsPickup/5=KfsStore/6=KfsRelease)`, `reserve x5` |
+| `0x17` | `SetGripPresetPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 到预设姿态 | `presetId(0=Standby/1=PrepareGrab/2=Grab/3=Docking)`, `reserve x5` |
 | `0x18` | `StartOfflineTrajectory` | `EnablePcControl && EnableWheelChassis` 且定位已就绪 | 启动离线轨迹跟随 | `traj_id(1..5)`, `mirror(0=normal/1=mirror)`, `reserve x4` |
 | `0x19` | `PutKFS` | `EnablePutKfsAction` | 独立底盘 / 升降放卷轴动作 | `x*2000`, `y*2000`, `z*2000`, `yaw*100`, `reserve x2` |
 | `0x21` | `LidarPosture` | `EnablePcLocalization` | 输入外部位姿观测；首个满足接入条件的包触发延迟定位初始化 | `x*2000`, `y*2000`, `yaw*100`, `lidarTimestamp(ms)` |
@@ -253,9 +252,9 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 | `0x50..0x5F` | `StepPose` | `EnableStepAction` | 平面台阶动作组，cmd 低 4 位编码 type/dir/height/finalHeight | `stepTarget_x*2000`, `stepTarget_y*2000`, `stepTarget_yaw*100`, `end_x*2000`, `end_y*2000`, `end_yaw*100` |
 | `0x40` | `TakeSpear` | `EnableSpearGrabAction` | 取矛头动作组 | `target_x*2000`, `target_y*2000`, `target_yaw*100`, `end_x*2000`, `end_y*2000`, `end_yaw*100` |
 | `0x41` | `TakeSpearRetry` | `EnableSpearGrabAction` | 取矛 retry，保持合爪并复用取矛末尾状态机 | `target_x*2000`, `target_y*2000`, `target_yaw*100` 忽略，`end_x*2000`, `end_y*2000`, `end_yaw*100` |
-| `0x42` | `StoreKFS` | `EnableKfsAction` | 卷轴临时存放动作组 | 无 |
-| `0x43` | `ReleaseKFS` | `EnableKfsAction` | 卷轴释放动作组 | 无 |
-| `0x44` | `SetGripSuction` | `EnableGripSuction` | 控制 Grip 吸盘开关 | `on(0=关/非0=开)`, `reserve x5` |
+| `0x42` | Reserved | 预留 | 旧 `StoreKFS` 命令号，当前不分发 | 无 |
+| `0x43` | Reserved | 预留 | 旧 `ReleaseKFS` 命令号，当前不分发 | 无 |
+| `0x44` | Reserved | 预留 | 旧 `SetGripSuction` 命令号，当前不分发 | 无 |
 | `0x45` | `SetAbdomenSuction` | `EnableAbdomenSuction` | 控制腹部吸盘开关 | `on(0=关/非0=开)`, `reserve x5` |
 | `0x46` | `SetGripClaw` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 独立控制夹爪开合 | `clawMode(0=开/1=闭)`, `reserve x5` |
 
@@ -293,12 +292,13 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
   - `StepUpR1Direct` 使用当前位姿作为台阶收腿点，无需上位机指定 `stepTarget`
 
 - `PutKFS`
-  - 只执行独立底盘 / 升降放置流程，不联动 Grip、吸盘、`StoreKFS` 或 `ReleaseKFS`
+  - 只执行独立底盘 / 升降放置流程，不联动 Grip 或吸盘
   - 数据区前 4 个参数为最终放置位姿 `x/y/z/yaw`，其中 `z` 是目标底盘离地高度
 
 - Grip 相关命令
   - 所有 Grip 命令均要求 `Grip::grip` 已创建、calibrated 且 enabled()
-  - `StoreKFS` / `ReleaseKFS` 需 `EnableKfsAction` 派生能力成立；当前默认配置关闭 grip suction pressure sensor，因此默认构建下该能力为 false
+  - `0x42/0x43` 是旧 KFS 暂存 / 释放命令号，当前保留且不分发
+  - `0x44` 是旧 Grip 吸盘命令号，当前保留且不分发；腹部吸盘由 `0x45` 控制，硬件引脚为 `RELAY2`
   - `TakeSpear` / `TakeSpearRetry` 需 `EnableSpearGrabAction` 派生能力成立
   - `TakeSpearRetry` 的数据区与 `TakeSpear` 一致，但前三个 target 参数被忽略，只使用后三个 end 参数
 
@@ -354,7 +354,7 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 | `8` | `grip_arm` |
 | `9` | 预留 |
 | `10` | `gyro_yaw` |
-| `11` | `GripSuctionPressure`（仅 `EnableGripSuctionPressureSensor` 时纳入本地 required mask；当前实现固定反馈离线） |
+| `11` | 预留（旧 `GripSuctionPressure`，当前不再使用） |
 | `12` | `AbdomenSuctionPressure`（预留，当前未实现） |
 | `13` | 预留 |
 | `14` | `upper_host_localization`（定位流在线） |

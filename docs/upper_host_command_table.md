@@ -62,9 +62,9 @@
 | `0x50..0x5F` | `StepPose`                            | `stepTarget_x(int16), stepTarget_y(int16), stepTarget_yaw(int16), end_x(int16), end_y(int16), end_yaw(int16)` | 平面台阶动作组，cmd 低 4 位编码动作类型、方向、台阶高度和最终 lift 目标高度。            |
 | `0x40`       | `TakeSpear`                           | `target_x(int16), target_y(int16), target_yaw(int16), end_x(int16), end_y(int16), end_yaw(int16)`             | 直接指定待取矛头位姿和结束位姿。                                        |
 | `0x41`       | `TakeSpearRetry`                      | `target_x(int16), target_y(int16), target_yaw(int16), end_x(int16), end_y(int16), end_yaw(int16)`             | 取矛 retry，保持合爪并复用取矛末尾状态机；前三个 target 参数忽略。                 |
-| `0x42`       | `StoreKFS`                            | 无                                                                                                             | 卷轴临时存放动作组。                                              |
-| `0x43`       | `ReleaseKFS`                          | 无                                                                                                             | 卷轴释放动作组。                                                |
-| `0x44`       | `SetGripSuction`                      | `on(uint16), reserve(uint16) x5`                                                                              | 控制 Grip 吸盘开关。`on=0` 关闭气泵，非 0 启动气泵。                     |
+| `0x42`       | Reserved                              | 无                                                                                                             | 旧 `StoreKFS` 命令号，当前保留且不分发。                              |
+| `0x43`       | Reserved                              | 无                                                                                                             | 旧 `ReleaseKFS` 命令号，当前保留且不分发。                            |
+| `0x44`       | Reserved                              | 无                                                                                                             | 旧 `SetGripSuction` 命令号，当前保留且不分发。                          |
 | `0x45`       | `SetAbdomenSuction`                   | `on(uint16), reserve(uint16) x5`                                                                              | 控制腹部吸盘开关。`on=0` 关闭气泵，非 0 启动气泵。                         |
 | `0x46`       | `SetGripClaw`                         | `clawMode(uint16), reserve(uint16) x5`                                                                        | 独立控制夹爪开合，不改变 Grip 关节位置。`clawMode=0` 张开，`clawMode=1` 闭合。 |
 
@@ -164,9 +164,6 @@
 | `1`        | `PrepareGrab` | `Grip::grip->toPrepareGrabPose()` |
 | `2`        | `Grab`        | `Grip::grip->toGrabPose()`        |
 | `3`        | `Docking`     | `Grip::grip->toDockingPose()`     |
-| `4`        | `KfsPickup`   | `Grip::grip->toKfsPickupPose()`   |
-| `5`        | `KfsStore`    | `Grip::grip->toKfsStorePose()`    |
-| `6`        | `KfsRelease`  | `Grip::grip->toKfsReleasePose()`  |
 
 补充：
 
@@ -223,7 +220,7 @@
 补充：
 
 - 该命令仅在 `ProjectParts::EnablePutKfsAction` 派生能力成立时生效，要求 PC control、wheel chassis 和 lift 均启用。
-- `PutKFS` 是独立的底盘 / 升降动作，不调用 `StoreKFS`、`ReleaseKFS`、Grip 或吸盘逻辑。
+- `PutKFS` 是独立的底盘 / 升降动作，不调用 Grip 或吸盘逻辑。
 - 动作流程：先移动到目标相对后方 `0.4m` 的准备点，并同步抬升到 `z` 对应高度；准备阶段满足横向 / yaw 阈值且 lift 到位后，再移动到最终目标位姿。
 - 执行期间 `ActionState::StepStatus` 复用为 `Running`；完成后该字段进入 `Done`。
 
@@ -367,46 +364,32 @@ cmd = 0x50 | type<<3 | dir<<2 | height<<1 | finalHeight
 - Retry 假定矛头已经被夹住；下位机会立即保持合爪，切换到对接姿态，并移动到 `end_pos`。
 - Retry 不执行取矛前半段，不会张开夹爪，也不会重新靠近 `target_pos`。
 
-### 5.13 `0x42 StoreKFS`
+### 5.13 `0x42 Reserved`
 
-无参数命令，仍需发送完整 12 字节数据区。
-
-补充：
-
-- 该命令仅在 `ProjectParts::EnableKfsAction` 派生能力成立时生效，当前要求 PC control、Grip、Grip suction、Grip suction pressure sensor 均启用。
-- 当前默认配置下 `PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR=0`，
-  因此 `ProjectParts::EnableKfsAction=false`，该命令不会实际启动动作。
-- 动作启动条件：KFS 状态机处于空闲或已完成，`Grip::grip` 已创建并 `enable()`，并且吸盘当前未检测到已持物。
-- 动作流程：先启动 Grip 吸盘，再移动到 `KfsPickup` 姿态；确认吸住后移动到 `KfsStore` 姿态，完成后吸盘保持开启。
-
-### 5.14 `0x43 ReleaseKFS`
-
-无参数命令，仍需发送完整 12 字节数据区。
+旧 `StoreKFS` 命令号，当前保留。
 
 补充：
 
-- 该命令仅在 `ProjectParts::EnableKfsAction` 派生能力成立时生效，当前要求 PC control、Grip、Grip suction、Grip suction pressure sensor 均启用。
-- 当前默认配置下 `PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR=0`，
-  因此 `ProjectParts::EnableKfsAction=false`，该命令不会实际启动动作。
-- 动作启动条件：KFS 状态机处于空闲或已完成，`Grip::grip` 已创建并 `enable()`，并且吸盘当前检测到已持物。
-- 动作流程：先移动到 `KfsRelease` 姿态，到位后关闭 Grip 吸盘；确认释放后回到 `Standby` 姿态。
+- 固件不再分发该命令，不会启动 grip 动作、不会控制吸盘，也不会产生 KFS 运行态反馈。
+- 固件当前只保留腹部吸盘；如需吸盘控制，使用 `0x45 SetAbdomenSuction`。
 
-### 5.15 `0x44 SetGripSuction`
+### 5.14 `0x43 Reserved`
 
-| 字段         | 类型       | 说明                 |
-|------------|----------|--------------------|
-| `on`       | `uint16` | `0=关闭气泵`, 非 `0` 启动气泵 |
-| `reserve0` | `uint16` | 预留，当前忽略            |
-| `reserve1` | `uint16` | 预留，当前忽略            |
-| `reserve2` | `uint16` | 预留，当前忽略            |
-| `reserve3` | `uint16` | 预留，当前忽略            |
-| `reserve4` | `uint16` | 预留，当前忽略            |
+旧 `ReleaseKFS` 命令号，当前保留。
 
 补充：
 
-- 该命令仅在 `PROJECT_PART_ENABLE_GRIP_SUCTION=1` 时生效。
-- 控制 Grip 侧吸盘气泵（当前为 `RELAY2` GPIO），直接操作 GPIO，不经过 KFS 动作组。
-- 与 `StoreKFS` / `ReleaseKFS` 独立：KFS 动作组内部也会控制该吸盘，上位机应避免与动作组同时操作同一吸盘。
+- 固件不再分发该命令，不会启动 grip 动作、不会控制吸盘，也不会产生 KFS 运行态反馈。
+- 固件当前只保留腹部吸盘；如需吸盘控制，使用 `0x45 SetAbdomenSuction`。
+
+### 5.15 `0x44 Reserved`
+
+旧 `SetGripSuction` 命令号，当前保留。
+
+补充：
+
+- 固件不再创建 Grip 侧吸盘对象，也不再分发该命令。
+- 腹部吸盘现使用原 Grip 吸盘的 `RELAY2` 引脚，由 `0x45 SetAbdomenSuction` 控制。
 
 ### 5.16 `0x45 SetAbdomenSuction`
 
@@ -422,7 +405,7 @@ cmd = 0x50 | type<<3 | dir<<2 | height<<1 | finalHeight
 补充：
 
 - 该命令仅在 `PROJECT_PART_ENABLE_ABDOMEN_SUCTION=1` 时生效。
-- 控制车体腹部吸盘气泵（当前为 `RELAY0` GPIO），独立于 Grip 吸盘。
+- 控制车体腹部吸盘气泵（当前为 `RELAY2` GPIO）。
 - 当前不连接气压计，无吸附检测能力。
 
 ### 5.17 `0x46 SetGripClaw`

@@ -86,7 +86,7 @@ Chassis::enable()       使能底盘控制器
 
 ## 4. 编译期形态裁剪
 
-`UserCode/project_parts.hpp` 定义 12 个一级开关，并派生系统能力常量。一级开关覆盖轮式底盘、升降、grip、grip suction、grip suction pressure sensor、陀螺仪、上位机定位、上位机控制、上位机串口辨识、connection table I2C 发送、Step 红外开关逻辑和腹部吸盘。
+`UserCode/project_parts.hpp` 定义 10 个一级开关，并派生系统能力常量。一级开关覆盖轮式底盘、升降、grip、腹部吸盘、陀螺仪、上位机定位、上位机控制、上位机串口辨识、connection table I2C 发送和 Step 红外开关逻辑。
 
 关键派生能力包括：
 
@@ -100,9 +100,6 @@ Chassis::enable()       使能底盘控制器
 | `EnableStepAction` | `EnablePcControl && EnableWheelChassis && EnableLift` |
 | `EnablePutKfsAction` | `EnablePcControl && EnableWheelChassis && EnableLift` |
 | `EnableSpearGrabAction` | `EnablePcControl && EnableGrip && EnableWheelChassis && EnableLift` |
-| `EnableKfsAction` | `EnablePcControl && EnableGrip && EnableGripSuction && EnableGripSuctionPressureSensor` |
-
-当前默认配置中 `PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR=0`，因此默认构建下 `EnableKfsAction=false`。
 
 ## 5. 核心模块
 
@@ -132,7 +129,6 @@ Grip::grip  → Grip 对象
                 └── claw: GPIO (RELAY3)
 
 Grip::Action::SpearGrab  → 取矛头工作流 (10状态状态机, chassis+lift+grip 组合动作)
-Grip::Action::KfsStore    → 卷轴暂存/释放工作流 (7状态状态机, grip+suction)
 ```
 
 DM 电机反馈 `master_id` 当前统一配置为 `0x114`。
@@ -153,7 +149,7 @@ ActionState         → 16位动作状态打包 (50Hz低优先级任务刷新)
 ### 5.4 吸盘模块 (`UserCode/suction/`)
 
 `SuctionCup` - 可复用吸盘组件：
-- 气泵 GPIO 控制 (Grip: RELAY2, Abdomen: RELAY0)
+- 气泵 GPIO 控制 (Abdomen: RELAY2)
 - 可选 I2C 气压计 (XGZP6847D, addr=0x6D, I2C2；当前在线检测尚未接入)
 - Schmitt 触发器判定 (on: -5000Pa, off: -2000Pa)
 
@@ -168,7 +164,7 @@ ActionState         → 16位动作状态打包 (50Hz低优先级任务刷新)
 | 8 | grip_arm | CAN2 DM id0=0x09 |
 | 9 | 预留 | - |
 | 10 | gyro_yaw | UART2 HWT101CT |
-| 11 | GripSuctionPressure | 保留压力传感器连接位，当前固定反馈离线 |
+| 11 | Reserved | 旧 GripSuctionPressure，当前不再使用 |
 | 12 | AbdomenSuctionPressure | 预留 |
 | 14 | upper_host_localization | 定位流 watchdog (400 tick超时) |
 | 15 | upper_host | UART3 串口链路 |
@@ -183,7 +179,7 @@ ActionState         → 16位动作状态打包 (50Hz低优先级任务刷新)
 | 2-3 | ChassisMode | Stop(0)/Velocity(1)/Position(2)/Slave(3) |
 | 4 | ChassisCurveFinished | 轨迹完成标志 |
 | 5-6 | LiftStatus | Calibrating(0)/Running(1)/Ready(2)/NotEnabled(3) |
-| 7-9 | GripStatus | Calibrating(0)/TakingSpear(1)/KfsStore(2)/KfsRelease(3)/Done(5)/Running(6) |
+| 7-9 | GripStatus | Calibrating(0)/TakingSpear(1)/Reserved2(2)/Reserved3(3)/Done(5)/Running(6) |
 | 10-11 | TrajectoryOfflineState | Idle(0)/Running(1)/Finished(2)/Interrupted(3) |
 | 12-15 | InfraredSwitchState | `Device::Switch::infrared_switch[0..3]` 触发状态 |
 
@@ -198,7 +194,6 @@ ActionState         → 16位动作状态打包 (50Hz低优先级任务刷新)
 | 轮电机 x4 | CAN1(前), CAN2(后) | DJI |
 | 升降电机 x4 | CAN1(前), CAN2(后) | DJI |
 | Grip Arm | CAN2 | DM4310 (id0=0x09, velocity) |
-| Grip Suction | RELAY2 | GPIO |
-| Abdomen Suction | RELAY0 | GPIO |
+| Abdomen Suction | RELAY2 | GPIO |
 | Grip Claw | RELAY3 | GPIO |
 | 气压计 | I2C2 | XGZP6847D (addr=0x6D) |

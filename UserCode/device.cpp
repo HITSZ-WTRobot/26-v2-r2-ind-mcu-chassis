@@ -43,29 +43,10 @@ void sensor_init()
         Error_Handler();
 }
 
-void pressure_sensor_init()
-{
-    // 气压计当前未启用/实现，占位保留。
-    (void)ProjectParts::EnableGripSuctionPressureSensor;
-}
-
 void switch_init()
 {
     for (auto& sw : Switch::infrared_switch)
         sw.initExtiDebounce();
-}
-
-void grip_suction_init()
-{
-    if constexpr (!ProjectParts::EnableGripSuction)
-        return;
-
-    Suction::grip = new ::Suction::SuctionCup(
-            { .pump_gpio                     = { RELAY2_GPIO_Port, RELAY2_Pin },
-              .pressure_stale_ms             = 120U,
-              .object_detect_on_pressure_pa  = ::Suction::Config::DetectOnPressurePa,
-              .object_detect_off_pressure_pa = ::Suction::Config::DetectOffPressurePa },
-            nullptr);
 }
 
 void abdomen_suction_init()
@@ -74,7 +55,7 @@ void abdomen_suction_init()
         return;
 
     Suction::abdomen = new ::Suction::SuctionCup(
-            { .pump_gpio                     = { RELAY0_GPIO_Port, RELAY0_Pin },
+            { .pump_gpio                     = { RELAY2_GPIO_Port, RELAY2_Pin },
               .pressure_stale_ms             = 120U,
               .object_detect_on_pressure_pa  = ::Suction::Config::DetectOnPressurePa,
               .object_detect_off_pressure_pa = ::Suction::Config::DetectOffPressurePa },
@@ -220,8 +201,6 @@ void init()
 {
     switch_init();
     sensor_init();
-    pressure_sensor_init();
-    grip_suction_init();
     abdomen_suction_init();
 
     can_init();

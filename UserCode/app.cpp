@@ -11,7 +11,6 @@
 #include "cmsis_os2.h"
 #include "connection.hpp"
 #include "device.hpp"
-#include "grip/actions/roller_store.hpp"
 #include "grip/actions/spear_grab.hpp"
 #include "grip/grip.hpp"
 #include "i2c.hpp"
@@ -50,12 +49,6 @@ void guardStopAll()
             Grip::grip->stop();
             Grip::grip->openClaw();
         }
-    }
-
-    if constexpr (ProjectParts::EnableGripSuction)
-    {
-        if (Device::Suction::grip != nullptr)
-            Device::Suction::grip->deactivate();
     }
 
     if constexpr (ProjectParts::EnableAbdomenSuction)
@@ -197,12 +190,9 @@ extern "C" void Init(void* argument)
 
     if constexpr (ProjectParts::EnableGrip)
     {
-        // 这些高层动作的构造函数内部会创建后台线程，必须在线程上下文预创建；
-        // 后续 ISR 路径只读取 `::inst()` 暴露的状态，不再承担首次构造职责。
+        // SpearGrab 构造函数内部会创建后台线程，必须在线程上下文预创建；
+        // 后续 ISR / 反馈路径只读取 `::inst()` 暴露的状态，不再承担首次构造职责。
         (void)Grip::Action::SpearGrab::inst();
-
-        // KFS 吸盘状态需要在线程上下文预创建，后续 ISR / 反馈路径只读取状态，不首次构造对象。
-        (void)Grip::Action::KfsStore::inst();
     }
 
     // ActionState 低优先级任务只读取这些已预创建好的动作 / 机构状态，因此放在它们之后启动。

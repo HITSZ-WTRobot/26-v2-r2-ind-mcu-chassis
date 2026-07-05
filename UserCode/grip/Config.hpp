@@ -25,7 +25,7 @@ struct JointPose
 
 namespace Poses
 {
-/// 待机姿态：系统空闲、KFS 释放完成后都应回到这里。
+/// 待机姿态：系统空闲时回到这里。
 constexpr JointPose Standby{ 75.0f };
 /// 取矛启动时的第一预备姿态 unit deg
 constexpr JointPose PrepareGrab1{ 10.0f };
@@ -35,23 +35,7 @@ constexpr JointPose PrepareGrab2{ 0.0f };
 constexpr JointPose Grab{ 45.0f };
 /// 对接姿态：夹取完成后保持大臂对接角度，等待底盘移动到最终位置。
 constexpr JointPose Docking{ 90.0f };
-/// KFS 拾取姿态：吸盘对准取料位置。
-constexpr JointPose KfsPickup{ 90.0f };
-/// KFS 暂存姿态：吸住卷轴后回收到暂存角度。
-constexpr JointPose KfsStore{ -80.0f };
-/// KFS 释放姿态：释放吸住的卷轴
-inline constexpr const JointPose& KfsRelease = KfsPickup;
 } // namespace Poses
-
-namespace KfsStore
-{
-inline constexpr uint32_t SuctionPressureUpdatePhaseMs = 5U;
-/// 无气压计时：到达取料位后，等待负压建立再认为已吸住。
-inline constexpr uint32_t AttachConfirmDelayMs = 150U;
-/// 无气压计时：到达释放位并关闭气泵后，等待卷轴脱离再认为已放下。
-inline constexpr uint32_t ReleaseConfirmDelayMs = 100U;
-
-} // namespace KfsStore
 
 namespace SpearGrab
 {

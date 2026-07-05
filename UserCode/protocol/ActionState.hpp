@@ -18,8 +18,8 @@ namespace Protocol::ActionState
  * - bit2..3   底盘模式：Stop / Velocity / Position / Slave
  * - bit4      底盘曲线是否完成（时间结束且跟踪误差在 Master 跟踪阈值内）
  * - bit5..6   Lift 状态：Calibrating / Running / Ready / NotEnabled
- * - bit7..9   Grip 状态：Calibrating / TakingSpear / KfsStore /
- *               KfsRelease / Done / Running
+ * - bit7..9   Grip 状态：Calibrating / TakingSpear / Reserved /
+ *               Reserved / Done / Running
  * - bit10..11 离线轨迹状态：Idle / Running / Finished / Interrupted
  * - bit12..15 4 个红外 switch 触发状态，按 Device::Switch::infrared_switch[0..3] 顺序打包
  */
@@ -62,8 +62,8 @@ enum class GripStatus : uint16_t
 {
     Calibrating = 0u, /// 校准中
     TakingSpear = 1u, /// 取矛头中
-    KfsStore    = 2u, /// 暂存卷轴中（从腹部吸取卷轴暂存）
-    KfsRelease  = 3u, /// 释放卷轴中（从尾部释放卷轴到腹部）
+    Reserved2   = 2u, /// 保留，旧 KFS 暂存动作状态，当前不会主动产生
+    Reserved3   = 3u, /// 保留，旧 KFS 释放动作状态，当前不会主动产生
     Done        = 5u, /// 动作执行完成 / 空闲
     Running     = 6u, /// 直接姿态控制运行中（SetGripPose / SetGripPresetPose 等）
 };

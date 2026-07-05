@@ -18,7 +18,6 @@
 #include "diagnostics/StepActionDiagnostics.hpp"
 #include "device.hpp"
 #include "grip/Config.hpp"
-#include "grip/actions/roller_store.hpp"
 #include "grip/actions/spear_grab.hpp"
 #include "grip/grip.hpp"
 #include "motor_trajectory.hpp"
@@ -106,12 +105,6 @@ bool to_grip_preset_pose(const uint16_t preset_id)
         return Grip::grip->toGrabPose();
     case 3:
         return Grip::grip->toDockingPose();
-    case 4:
-        return Grip::grip->toKfsPickupPose();
-    case 5:
-        return Grip::grip->toKfsStorePose();
-    case 6:
-        return Grip::grip->toKfsReleasePose();
     default:
         return false;
     }
@@ -539,26 +532,6 @@ void handleCommand(const Frame& frame)
         Grip::Action::SpearGrab::inst().retry(end);
         break;
     }
-    case PCCommand::StoreKFS:
-        if constexpr (ProjectParts::EnableKfsAction)
-            Grip::Action::KfsStore::inst().store();
-        break;
-    case PCCommand::ReleaseKFS:
-        if constexpr (ProjectParts::EnableKfsAction)
-            Grip::Action::KfsStore::inst().release();
-        break;
-    case PCCommand::SetGripSuction:
-        if constexpr (ProjectParts::EnableGripSuction)
-        {
-            if (Device::Suction::grip != nullptr)
-            {
-                if (read_u16(&data[0]))
-                    Device::Suction::grip->activate();
-                else
-                    Device::Suction::grip->deactivate();
-            }
-        }
-        break;
     case PCCommand::SetAbdomenSuction:
         if constexpr (ProjectParts::EnableAbdomenSuction)
         {

@@ -123,21 +123,6 @@ bool Grip::toDockingPose()
     return planPose(Config::Poses::Docking);
 }
 
-bool Grip::toKfsPickupPose()
-{
-    return planPose(Config::Poses::KfsPickup);
-}
-
-bool Grip::toKfsStorePose()
-{
-    return planPose(Config::Poses::KfsStore);
-}
-
-bool Grip::toKfsReleasePose()
-{
-    return planPose(Config::Poses::KfsRelease);
-}
-
 bool Grip::toJointPose(const Config::JointPose& pose)
 {
     return planPose(pose);

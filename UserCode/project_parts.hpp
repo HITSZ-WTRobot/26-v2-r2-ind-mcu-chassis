@@ -5,26 +5,24 @@
  * 本文件是“组件启用逻辑”的唯一入口。
  *
  * 使用规则：
- * - 只修改下面 12 个 0 / 1 宏；
+ * - 只修改下面 10 个 0 / 1 宏；
  * - 这些开关的设计目的，是方便局部联调 / 排障 / 单机构验证；
  * - 正式比赛或正式交付构建时，必须按完整硬件形态启用全部功能，不把它当作长期产品分型配置；
  * - 业务代码不要直接重新组合原始宏，统一使用本文件中派生出来的
  *   `ProjectParts::EnableXxx` / `NeedXxx` 常量；
  * - 派生常量的存在意义，是把“模块开关”翻译成“系统能力”。
  *
- * 十二个一级开关分别代表：
+ * 十个一级开关分别代表：
  * 1. 底盘（四个底盘电机组成的 mecanum4 平面运动部分）
  * 2. 升降（两个抬升电机组成的抬升机构）
  * 3. grip（夹取机构本体：arm / claw）
- * 4. grip suction（挂在 grip 上的吸盘）
- * 5. grip suction pressure sensor（挂在吸盘上的气压计）
- * 6. 腹部吸盘（位于车体腹部的独立吸盘，当前不连气压计）
- * 7. 陀螺仪（当前为航向陀螺仪）
- * 8. 上位机定位包（上位机下发的外部位姿观测）
- * 9. 上位机控制指令（上位机其他控制命令）
- * 10. 上位机串口辨识初始化（下位机持续发送 0xAA，直到收到任意合法上位机帧）
- * 11. connection table I2C 周期发送
- * 12. Step 红外行程开关切换逻辑（关闭时回退到原位置阈值判定）
+ * 4. 腹部吸盘（位于车体腹部的独立吸盘，当前不连气压计）
+ * 5. 陀螺仪（当前为航向陀螺仪）
+ * 6. 上位机定位包（上位机下发的外部位姿观测）
+ * 7. 上位机控制指令（上位机其他控制命令）
+ * 8. 上位机串口辨识初始化（下位机持续发送 0xAA，直到收到任意合法上位机帧）
+ * 9. connection table I2C 周期发送
+ * 10. Step 红外行程开关切换逻辑（关闭时回退到原位置阈值判定）
  *
  * 常见组合：
  * - 仅底盘调试：
@@ -37,7 +35,7 @@
  *   `WHEEL_CHASSIS=0, LIFT=1`
  *   => 只保留抬升机构初始化、校准和更新逻辑
  * - 仅 grip：
- *   `GRIP=1`，`GRIP_SUCTION=0/1` 视当前调试对象而定，其余可全关
+ *   `GRIP=1`，其余可全关
  * - 底盘 + 陀螺仪：
  *   `WHEEL_CHASSIS=1, GYRO=1, PC_LOCALIZATION=0`
  *   => 使用下位机本地 EKF，不等待上位机初始位姿
@@ -64,14 +62,9 @@
 #    define PROJECT_PART_ENABLE_GRIP 1
 #endif
 
-/// 启用挂在 grip 上的吸盘组件，包括气泵 GPIO 与吸附判定逻辑。
-#ifndef PROJECT_PART_ENABLE_GRIP_SUCTION
-#    define PROJECT_PART_ENABLE_GRIP_SUCTION 1
-#endif
-
-/// 启用挂在 grip suction 上的气压计；关闭时吸盘仍可开关，但不再提供是否吸住的判断能力。
-#ifndef PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR
-#    define PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR 0
+/// 启用腹部吸盘组件，包括气泵 GPIO（当前不连气压计）。
+#ifndef PROJECT_PART_ENABLE_ABDOMEN_SUCTION
+#    define PROJECT_PART_ENABLE_ABDOMEN_SUCTION 1
 #endif
 
 /// 启用陀螺仪输入。关闭时底盘定位退化为 JustEncoder。
@@ -104,11 +97,6 @@
 #    define PROJECT_PART_ENABLE_STEP_INFRARED_SWITCH_LOGIC 1
 #endif
 
-/// 启用腹部吸盘组件，包括气泵 GPIO（当前不连气压计）。
-#ifndef PROJECT_PART_ENABLE_ABDOMEN_SUCTION
-#    define PROJECT_PART_ENABLE_ABDOMEN_SUCTION 1
-#endif
-
 namespace ProjectParts
 {
 
@@ -118,11 +106,8 @@ inline constexpr bool EnableWheelChassis = PROJECT_PART_ENABLE_WHEEL_CHASSIS != 
 inline constexpr bool EnableLift = PROJECT_PART_ENABLE_LIFT != 0;
 /// 一级开关：grip 机构。
 inline constexpr bool EnableGrip = PROJECT_PART_ENABLE_GRIP != 0;
-/// 一级开关：grip 上的吸盘组件。
-inline constexpr bool EnableGripSuction = PROJECT_PART_ENABLE_GRIP_SUCTION != 0;
-/// 一级开关：grip suction 上的气压计。
-inline constexpr bool EnableGripSuctionPressureSensor =
-        EnableGripSuction && (PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR != 0);
+/// 一级开关：腹部吸盘组件。
+inline constexpr bool EnableAbdomenSuction = PROJECT_PART_ENABLE_ABDOMEN_SUCTION != 0;
 /// 一级开关：陀螺仪。
 inline constexpr bool EnableGyro = PROJECT_PART_ENABLE_GYRO != 0;
 /// 一级开关：上位机定位包。
@@ -137,8 +122,6 @@ inline constexpr bool EnableConnectionTableI2CTx = PROJECT_PART_ENABLE_CONNECTIO
 /// 一级开关：Step 动作里的红外行程开关切换逻辑。
 inline constexpr bool EnableStepInfraredSwitchLogic =
         PROJECT_PART_ENABLE_STEP_INFRARED_SWITCH_LOGIC != 0;
-/// 一级开关：腹部吸盘组件。
-inline constexpr bool EnableAbdomenSuction = PROJECT_PART_ENABLE_ABDOMEN_SUCTION != 0;
 
 /**
  * 是否需要构造当前工程的底盘运动对象。
@@ -218,18 +201,6 @@ inline constexpr bool EnableStepAction = EnablePcControl && EnableStepWorkflow;
 inline constexpr bool EnablePutKfsAction = EnablePcControl && EnableStepWorkflow;
 
 /**
- * 卷轴暂存 / 释放动作组是否可用。
- *
- * `StoreKFS/ReleaseKFS` 只依赖：
- * - 上位机控制命令入口
- * - grip 机构
- * - grip 上的吸盘
- * - 吸盘上的气压计判定能力
- */
-inline constexpr bool EnableKfsAction = EnablePcControl && EnableGrip && EnableGripSuction &&
-                                        EnableGripSuctionPressureSensor;
-
-/**
  * 取矛头动作组是否可用。
  *
  * `TakeSpear` 同时依赖：
@@ -247,10 +218,5 @@ inline constexpr bool EnableSpearGrabAction = EnablePcControl && EnableSpearGrab
  */
 static_assert(!EnablePcLocalization || EnableEkfLocalization,
               "PROJECT_PART_ENABLE_PC_LOCALIZATION requires wheel chassis and gyro enabled.");
-static_assert(!EnableGripSuction || EnableGrip,
-              "PROJECT_PART_ENABLE_GRIP_SUCTION requires PROJECT_PART_ENABLE_GRIP enabled.");
-static_assert(!EnableGripSuctionPressureSensor || EnableGripSuction,
-              "PROJECT_PART_ENABLE_GRIP_SUCTION_PRESSURE_SENSOR requires "
-              "PROJECT_PART_ENABLE_GRIP_SUCTION enabled.");
 
 } // namespace ProjectParts
