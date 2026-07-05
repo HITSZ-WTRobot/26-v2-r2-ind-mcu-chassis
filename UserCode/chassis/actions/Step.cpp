@@ -424,6 +424,8 @@ void Step::upR1_direct(const Direction dir)
         Chassis::loc_ekf->setLidarEnabled(false);
     }
 
+    Chassis::ctrl->hold();
+
     chassis_state_ = ChassisState::UpR1Direct_WaitLiftUp;
     front_state_   = LiftState::Up1_Lifting;
     rear_state_    = LiftState::Up1_Lifting;
