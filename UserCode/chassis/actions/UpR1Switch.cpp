@@ -246,7 +246,7 @@ void UpR1Switch::update()
         if (lift_front_ != nullptr && lift_front_->isFinished())
         {
             lift_front_->setGrounding(true);
-            if (!setChassisTargetInBody({ -0.13f, 0.0f, 0.0f }))
+            if (!setChassisTargetInBody({ -0.03f, 0.0f, 0.0f }))
                 return;
             state_ = State::Up9_MoveToEnd;
         }
