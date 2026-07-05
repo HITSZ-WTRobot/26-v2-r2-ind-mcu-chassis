@@ -129,6 +129,8 @@ private:
         // 目标 R{-(HalfChassisDistanceX + SafeDistance), 0, dirRelativeYaw}；
         // 等待前后腿抬升完成且 y 到阈值后切换到原上台阶动作链。
         Up1_ApproachEdge,
+        // UpR1 direct 专用：等待前后腿先抬升到 R1 高度，再进入收前腿流程。
+        UpR1Direct_WaitLiftUp,
         // 目标 R{-(AbsWheelOuterEdgeX + SafeDistance), 0, dirRelativeYaw}；
         // 前辅助轮越过台阶边缘，等待前侧腿完成收起。
         Up2_WaitFrontRetract,

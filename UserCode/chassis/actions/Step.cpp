@@ -424,9 +424,14 @@ void Step::upR1_direct(const Direction dir)
         Chassis::loc_ekf->setLidarEnabled(false);
     }
 
-    chassis_state_ = ChassisState::Up2_WaitFrontRetract;
-    front_state_   = LiftState::Up2_WaitRetract;
-    rear_state_    = LiftState::Up2_WaitRetract;
+    chassis_state_ = ChassisState::UpR1Direct_WaitLiftUp;
+    front_state_   = LiftState::Up1_Lifting;
+    rear_state_    = LiftState::Up1_Lifting;
+
+    if (!moveLift(front_, stepUpPosition(), OnloadLimit))
+        return;
+    if (!moveLift(rear_, stepUpPosition(), OnloadLimit))
+        return;
 
     osThreadFlagsSet(task_, FlagStart);
 }
@@ -553,6 +558,15 @@ void Step::update()
             if (!setChassisTarget(stepRelativePosture(-(AbsWheelOuterEdgeX + 3 * SafeDistance))))
                 return;
 
+            chassis_state_ = ChassisState::Up2_WaitFrontRetract;
+        }
+        break;
+
+    // UpR1 direct：先保证前后 lift 已经到 R1 高度，再进入原收前腿流程。
+    case ChassisState::UpR1Direct_WaitLiftUp:
+        if (front_state_ == LiftState::Up2_WaitRetract &&
+            rear_state_ == LiftState::Up2_WaitRetract)
+        {
             chassis_state_ = ChassisState::Up2_WaitFrontRetract;
         }
         break;
