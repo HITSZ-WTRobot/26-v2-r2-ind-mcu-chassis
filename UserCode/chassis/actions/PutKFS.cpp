@@ -172,10 +172,10 @@ void PutKFS::update()
             std::fabs(chassis::Posture::yawError(rel.yaw, 0.0f)) < Prepare1YawThreshold &&
             Chassis::motion->isLiftAllFinished())
         {
-            if (!setChassisTarget(Prepare2RelativePosture))
+            if (!setChassisTarget(targetRelativePosture(Prepare2RelativePosture)))
                 return;
 
-            state_ = State::S01_ToPrepare1;
+            state_ = State::S02_ToPrepare2;
         }
         break;
     }
