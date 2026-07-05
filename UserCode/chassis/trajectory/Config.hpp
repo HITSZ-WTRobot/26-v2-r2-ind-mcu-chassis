@@ -25,4 +25,7 @@ constexpr ChassisSlaveOffline::PDConfig PDCfg = {
 /// 抬升电机轨迹 PD 配置（电机角度域，4 个电机共用）。
 constexpr PD::Config LiftMotorPDCfg = { .Kp = 5.0f, .Kd = 25.0f, .abs_output_max = 450.0f };
 
+/// 离线轨迹末端完成判定阈值，复用底盘 Master 的默认轨迹跟踪阈值。
+constexpr auto FinishThreshold = Chassis::Config::Control::DefaultTrajectoryTrackingThreshold;
+
 } // namespace Config::TrajectoryOffline

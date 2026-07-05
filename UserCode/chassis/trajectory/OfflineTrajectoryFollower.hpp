@@ -150,9 +150,15 @@ public:
         motor_slave_.disable();
     }
 
-    [[nodiscard]] bool   isActive() const { return !stopped_ && points_ != nullptr; }
-    [[nodiscard]] bool   isFinished() const { return index_ >= count_ - 1; }
-    [[nodiscard]] bool   isStopped() const { return stopped_ && points_ != nullptr && index_ < count_ - 1; }
+    [[nodiscard]] bool isActive() const { return !stopped_ && points_ != nullptr; }
+    [[nodiscard]] bool isFinished() const
+    {
+        return index_ >= count_ - 1 && isEndpointWithinThreshold();
+    }
+    [[nodiscard]] bool isStopped() const
+    {
+        return stopped_ && points_ != nullptr && index_ < count_ - 1;
+    }
     [[nodiscard]] size_t currentIndex() const { return index_; }
 
     ChassisSlave& chassisSlave() { return chassis_slave_; }
@@ -171,6 +177,28 @@ private:
                                                    const float dyaw) const
     {
         return mirror_ ? chassis::Velocity{ dx, -dy, -dyaw } : chassis::Velocity{ dx, dy, dyaw };
+    }
+
+    [[nodiscard]] bool isEndpointWithinThreshold() const
+    {
+        if (points_ == nullptr || count_ == 0)
+            return false;
+
+        const auto& [x, y, yaw, h, dx, dy, dyaw, dh] = points_[count_ - 1];
+        (void)h;
+        (void)dx;
+        (void)dy;
+        (void)dyaw;
+        (void)dh;
+
+        chassis::Posture target = mirrorPosture(x, y, yaw);
+        target.yaw += yaw_offset_;
+
+        const auto [cx, cy, cyaw] = chassis_slave_.postureInWorld();
+        const auto& threshold     = ::Config::TrajectoryOffline::FinishThreshold;
+
+        return std::fabs(cx - target.x) <= threshold.x && std::fabs(cy - target.y) <= threshold.y &&
+               std::fabs(chassis::Posture::yawError(cyaw, target.yaw)) <= threshold.yaw;
     }
 
     ChassisSlave chassis_slave_;
