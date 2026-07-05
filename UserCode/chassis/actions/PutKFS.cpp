@@ -140,13 +140,15 @@ void PutKFS::put(const float x, const float y, const float z, const float yaw)
 
     Chassis::ctrl->stop();
 
-    if (!setChassisTarget(targetRelativePosture(Prepare1RelativePosture)))
+    const auto rel = currentRelativeToTarget();
+    if (!setChassisTarget(
+            targetRelativePosture({ Prepare1RelativePosture.x, rel.y, 0.0f })))
         return;
 
     if (!moveLiftAll(target_lift_pos_))
         return;
 
-    state_ = State::S01_ToPrepare1;
+    state_ = State::S00_ToXGuard;
     osThreadFlagsSet(task_, FlagStart);
 }
 
@@ -157,6 +159,18 @@ void PutKFS::update()
     case State::Idle:
     case State::Done:
         break;
+    case State::S00_ToXGuard:
+    {
+        const auto rel = currentRelativeToTarget();
+        if (std::fabs(rel.x) < YMoveEnableXThreshold)
+        {
+            if (!setChassisTarget(targetRelativePosture(Prepare1RelativePosture)))
+                return;
+
+            state_ = State::S01_ToPrepare1;
+        }
+        break;
+    }
     case State::S01_ToPrepare1:
     {
         if (Chassis::motion == nullptr)

@@ -26,6 +26,7 @@ public:
     {
         Idle,
 
+        S00_ToXGuard,
         S01_ToPrepare1,
         S02_ToPrepare2,
         S03_ToTarget,
@@ -57,6 +58,7 @@ private:
     static constexpr float            Prepare2YThreshold   = 0.01f;
     static constexpr float            Prepare1YawThreshold = 1.0f;
     static constexpr float            Prepare2YawThreshold = 0.5f;
+    static constexpr float            YMoveEnableXThreshold = 3.8f;
 
     osThreadId_t task_{};
 
