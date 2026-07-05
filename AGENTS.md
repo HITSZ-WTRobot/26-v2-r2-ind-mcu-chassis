@@ -49,7 +49,7 @@ The real-time update flow is timer-driven and split by frequency:
 - `TIM_Callback_1kHz_1()` in `UserCode/app.cpp` handles the first half-cycle: chassis 1 kHz control plus optional grip 1 kHz / 500 Hz control updates.
 - `TIM_Callback_1kHz_2()` handles the second half-cycle, offset by half a timer period: the concentrated DJI CAN current sends for all active groups, followed by connection refresh and watchdog feeding.
 - Grip uses a local 500 Hz prescaler inside `TIM_Callback_1kHz_1()` for error updates.
-- `Protocol::ActionState::table` is refreshed by its own low-priority 50 Hz task in `UserCode/protocol/ActionState.*`, not from the timer ISR path.
+- `Protocol::ActionState::table` is refreshed by its own low-priority 100 Hz task in `UserCode/protocol/ActionState.*`, not from the timer ISR path.
 - `TIM_Callback_100Hz()` runs the slower profile updates for chassis and grip.
 
 The startup sequence in `Init()` is also part of the project contract:
@@ -82,7 +82,7 @@ Upper-host protocol behavior is likewise feature-gated:
 
 - Create `Protocol::PCProtocol` only when `ProjectParts::EnableUpperHostProtocol` is true.
 - During the optional UART identification stage, `PCProtocol` must send only raw `0xAA` bytes on TX; once any valid frame is received, it resumes the normal feedback-frame transmitter.
-- Except for the high-frequency `LidarPosture` localization stream, every CRC-valid queued upper-host command must enqueue one immediate feedback frame whose command-owned `ActionState` subfield is briefly set to running. These priority frames must not be dropped just because UART TX DMA is busy; keep the priority feedback FIFO ahead of normal periodic feedback.
+- Except for the high-frequency `LidarPosture` localization stream, every CRC-valid queued upper-host command must enqueue one immediate feedback frame after command handling has run; refresh `ActionState::table` once immediately before queuing it, then briefly set the command-owned `ActionState` subfield to running in that priority frame. These priority frames must not be dropped just because UART TX DMA is busy; keep the priority feedback FIFO ahead of normal periodic feedback.
 - Even when upper-host connection bits are present in `Connection::table`, they are observability bits only and must not be folded back into the pre-calibration local readiness gate.
 - Treat the first `LidarPosture` frame that satisfies the current intake conditions as the delayed initialization trigger when upper-host localization is enabled.
 - Keep step-action commands gated by `ProjectParts::EnableStepAction`, which currently means PC control + wheel chassis + lift all enabled.

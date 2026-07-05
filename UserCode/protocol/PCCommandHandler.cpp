@@ -142,9 +142,6 @@ void handleCommand(const Frame& frame)
             System::Init::upperHostIdentified = true;
     }
 
-    if (frame.cmd != PCCommand::LidarPosture)
-        Feedback::sendImmediateActionState(ActionState::tableWithCommandRunning(frame.cmd));
-
     constexpr auto to_pos = [](const int16_t value) { return static_cast<float>(value) / 2000.0f; };
     constexpr auto to_angle = [](const int16_t v) { return static_cast<float>(v) / 100.0f; };
 
@@ -568,6 +565,12 @@ void handleCommand(const Frame& frame)
 
         break;
     }
+    }
+
+    if (frame.cmd != PCCommand::LidarPosture)
+    {
+        ActionState::updateTable();
+        Feedback::sendImmediateActionState(ActionState::tableWithCommandRunning(frame.cmd));
     }
 }
 

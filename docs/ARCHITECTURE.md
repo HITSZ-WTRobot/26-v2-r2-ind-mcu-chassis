@@ -81,7 +81,7 @@ Chassis::enable()       使能底盘控制器
 | 1kHz_1 | TIM 回调 (前半周期) | `Chassis::update_1kHz()`, `Grip::update_500Hz_1/2()` (交替), DM motor pings |
 | 1kHz_2 | TIM 回调 (后半周期, 偏移半周期) | `Device::update_1kHz()` (CAN发包), `Connection::updateTable()`, `Watchdog::EatAll()` |
 | 100Hz | TIM 回调 | `Chassis::update_100Hz()`, `Grip::update_100Hz()` |
-| 50Hz | FreeRTOS 任务 | `Protocol::ActionState::updateTable()` |
+| 100Hz | FreeRTOS 任务 | `Protocol::ActionState::updateTable()` |
 | 实时 | FreeRTOS 任务 | `PCCommandHandlerTask` - 命令消费与分发 |
 
 ## 4. 编译期形态裁剪
@@ -139,7 +139,7 @@ DM 电机反馈 `master_id` 当前统一配置为 `0x114`。
 PCProtocol          → UART 帧同步 (AA BB 帧头, CRC16 Modbus, DMA发送)
 PCCommandHandler    → 命令消费与分发 (RingBuffer + RTOS任务)
 PCFeedback          → 反馈帧构造与周期发送
-ActionState         → 16位动作状态打包 (50Hz低优先级任务刷新)
+ActionState         → 16位动作状态打包 (100Hz低优先级任务刷新)
 ```
 
 **帧格式：**
@@ -171,7 +171,7 @@ ActionState         → 16位动作状态打包 (50Hz低优先级任务刷新)
 
 ## 7. 动作状态表
 
-16位打包 `ActionState::table`，50Hz 刷新：
+16位打包 `ActionState::table`，100Hz 刷新：
 
 | 位段 | 名称 | 编码 |
 |------|------|------|

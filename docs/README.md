@@ -83,7 +83,7 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
   - 底盘控制器也在 `1kHz` 内部按 `500Hz` 做误差更新
 - `100Hz`：
   - 更新底盘与 grip 的轨迹 profile
-- `50Hz`：
+- `100Hz`：
   - 由独立低优先级任务刷新 `Protocol::ActionState::table`
 
 ## 关键业务模块

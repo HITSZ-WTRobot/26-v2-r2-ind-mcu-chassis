@@ -20,7 +20,7 @@ namespace Protocol::ActionState
 {
 namespace
 {
-constexpr uint32_t       ActionStateUpdatePeriodMs = 20U;
+constexpr uint32_t       ActionStateUpdatePeriodMs = 10U;
 constexpr osThreadAttr_t ActionStateTaskAttr{
     .name       = "action-state",
     .stack_size = 512U * sizeof(uint32_t),
