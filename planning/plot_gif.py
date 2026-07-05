@@ -20,6 +20,7 @@ from config import (
     MAX_WHEEL_SPEED,
     ZONE1,
     ZONE2,
+    ZONE2_H,
     ZONE3,
 )
 from mecanum import wheel_speeds_np
@@ -123,7 +124,7 @@ def generate_gif(result, save_path: str, step: int = 5):
     ax_h_v.plot(t, height_acceleration, color="tab:red", linestyle="--", linewidth=0.9, label="ah")
     ax_h_v.axhline(y=LIMITS.h.a_max, color="tab:red", linewidth=0.7, alpha=0.3)
     ax_h_v.axhline(y=-LIMITS.h.a_max, color="tab:red", linewidth=0.7, alpha=0.3)
-    ax_h.axhline(y=0.3, color="tab:orange", linestyle="--", linewidth=0.8, label="Zone2 h")
+    ax_h.axhline(y=ZONE2_H, color="tab:orange", linestyle="--", linewidth=0.8, label="Zone2 h")
     ax_h.set_xlim(0.0, t[-1] * 1.02)
     ax_h.set_ylim(0.25, 0.45)
     h_dyn_ylim = _axis_limit(np.column_stack([height_velocity, height_acceleration]), LIMITS.h.a_max)

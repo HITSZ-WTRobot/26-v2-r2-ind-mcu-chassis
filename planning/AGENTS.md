@@ -42,9 +42,10 @@ The Python/CasADi implementation is the current generator:
 - `src/exporter.cpp` writes both firmware headers and CSV inspection copies under
   `dist/`; Python should only inspect those exported artifacts.
 
-Zone2 yaw is fixed to `0deg`; solve and export only the `z2yaw0` branch.  The
-current boundary states are starts `(8.55, 1.80/3.00/4.20, 0deg, 0.412)` and the
-shared end `(10.75, 2.00, -90deg, 0.44)`.  Collision expansion is 5cm, and the
+Zone2 yaw is fixed to `0deg`, and Zone2 lift height is fixed to `0.25m`; solve
+and export only the `z2yaw0` branch.  The current boundary states are starts
+`(8.55, 1.80/3.00/4.20, 0deg, 0.412)` and the shared end
+`(10.75, 2.00, -90deg, 0.44)`.  Collision expansion is 5cm, and the
 thin obstacle is `x=[9.30,10.80], y=[4.47,4.63]`; keep `config.hpp`,
 `config.py`, `geometry.py`, `branch_specs.py`, and `src/trajectory_optimizer.cpp`
 synchronized when these values or certified corridors change.  Certified phase

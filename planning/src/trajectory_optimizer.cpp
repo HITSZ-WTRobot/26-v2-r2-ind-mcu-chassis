@@ -44,7 +44,7 @@ struct Corridor
     double      yaw_min_deg;
     double      yaw_max_deg;
     Rect        certificate;
-    bool        requires_h_03;
+    bool        requires_zone2_h;
 };
 
 struct PhaseSpec
@@ -94,8 +94,8 @@ const std::vector<BranchSpec> kBranches{
         { "lower_down", 38 },
         { "lower_finish", 28 } },
       {
-              { "top_start", 8.55, 5.10, 0.0, 0.3 },
-              { "top_end", 11.36, 5.10, 0.0, 0.3 },
+              { "top_start", 8.55, 5.10, 0.0, ZONE2_H },
+              { "top_end", 11.36, 5.10, 0.0, ZONE2_H },
       } },
 };
 
@@ -249,8 +249,8 @@ std::vector<int> interval_phase_indices(const BranchSpec& branch)
 
 std::array<double, 2> corridor_h_range(const Corridor& corridor)
 {
-    if (corridor.requires_h_03)
-        return { H_MIN, H_MIN };
+    if (corridor.requires_zone2_h)
+        return { ZONE2_H, ZONE2_H };
     return { H_MIN, H_MAX };
 }
 
@@ -406,8 +406,8 @@ std::vector<NodeGuess> initial_state_nodes(int start_idx, const BranchSpec& bran
     for (int k = 0; k < static_cast<int>(nodes.size()); ++k)
     {
         const auto& corridor = base_corridor(phase_names[k]);
-        if (corridor.requires_h_03)
-            nodes[k].h = H_MIN;
+        if (corridor.requires_zone2_h)
+            nodes[k].h = ZONE2_H;
     }
 
     int boundary_node = 0;
@@ -611,9 +611,9 @@ BranchSolveResult solve_branch(int start_idx, const BranchSpec& branch, double s
         opti.subject_to(opti.bounded(corridor.x_min, X(0, k), corridor.x_max));
         opti.subject_to(opti.bounded(corridor.y_min, X(1, k), corridor.y_max));
         opti.subject_to(opti.bounded(corridor.yaw_min_deg, X(2, k), corridor.yaw_max_deg));
-        if (corridor.requires_h_03)
+        if (corridor.requires_zone2_h)
         {
-            opti.subject_to(X(3, k) == H_MIN);
+            opti.subject_to(X(3, k) == ZONE2_H);
             opti.subject_to(V(3, k) == 0.0);
         }
         else

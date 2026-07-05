@@ -92,9 +92,10 @@ inline constexpr double A_MAX_YAW = 360.0; // deg/s²
 inline constexpr double V_MAX_H   = 1.178;
 inline constexpr double A_MAX_H   = 3.0;
 
-// h 轴高度范围与下行加速度峰值优化偏好
-inline constexpr double H_MIN                    = 0.3;
+// h 轴高度范围、Zone2 固定高度与下行加速度峰值优化偏好
+inline constexpr double H_MIN                    = 0.25;
 inline constexpr double H_MAX                    = 0.44;
+inline constexpr double ZONE2_H                  = 0.25;
 inline constexpr double H_DOWN_ACCEL_PEAK_WEIGHT = 1e-3;
 
 // ============================================================

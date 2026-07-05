@@ -32,8 +32,8 @@ wheel speed/acceleration limits.  Limit-saturation is implemented only in the
 verifier as an evaluation gate with a 75% minimum combined limited-time ratio; it
 is not added to the optimizer objective.
 
-The generator fixes Zone2 yaw at `0deg` and solves the `z2yaw0` branch for each
-start.
+The generator fixes Zone2 yaw at `0deg`, Zone2 lift height at `0.25m`, and
+solves the `z2yaw0` branch for each start.
 
 The current requirements use starts `(8.55, 1.80/3.00/4.20, 0deg, 0.412)` and a
 shared end `(10.75, 2.00, -90deg, 0.44)`. Collision checks use a 5cm inflated

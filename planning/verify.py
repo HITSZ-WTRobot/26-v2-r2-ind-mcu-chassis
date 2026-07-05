@@ -20,6 +20,7 @@ from config import (
     MAX_WHEEL_ACCEL,
     MAX_WHEEL_SPEED,
     SAMPLE_DT,
+    ZONE2_H,
     all_trajectory_indices,
     trajectory_name,
 )
@@ -233,7 +234,7 @@ def _check_zone2(results) -> list[str]:
                 if abs(yaw) > 1e-3:
                     errors.append(f"  [FAIL] {name}: Zone2 yaw {yaw:.6f} at x={x:.3f}, y={y:.3f}")
                     break
-                if abs(h - 0.3) > 2e-3:
+                if abs(h - ZONE2_H) > 2e-3:
                     errors.append(f"  [FAIL] {name}: Zone2 h {h:.6f} at x={x:.3f}, y={y:.3f}")
                     break
         print(f"  [OK] {name}: Zone2-contact samples checked = {in_zone2_count}")

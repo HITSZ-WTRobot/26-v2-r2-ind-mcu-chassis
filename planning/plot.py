@@ -6,7 +6,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 from branch_specs import initial_guess_points_for_branch
-from config import ZONE1, ZONE2, ZONE3, ENTRY_POINTS, EXIT_POINT
+from config import ZONE1, ZONE2, ZONE3, ENTRY_POINTS, EXIT_POINT, ZONE2_H
 
 
 def plot_all_v3(results: dict, save_path: str = "trajectory_plot_v3.png"):
@@ -144,7 +144,8 @@ def _plot_height_profile(ax, results):
         if not r.success:
             continue
         ax.plot(r.t_array, r.s_array[:, 3], linewidth=0.7, alpha=0.5, label=name)
-    ax.axhline(y=0.3, color="orange", linestyle="--", alpha=0.7, label="h=0.3 (Zone2)")
+    ax.axhline(y=ZONE2_H, color="orange", linestyle="--", alpha=0.7,
+               label=f"h={ZONE2_H:g} (Zone2)")
     ax.set_xlabel("Time [s]")
     ax.set_ylabel("h [m]")
     ax.set_title("Height Profile")
