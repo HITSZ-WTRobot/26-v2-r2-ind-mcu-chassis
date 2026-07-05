@@ -75,6 +75,7 @@ enum class PCCommand : uint8_t
     /// 启动离线轨迹跟随
     /// |  uint16  | uint16  | uint16  | uint16  | uint16  | uint16  |
     /// | traj_id  | mirror  | reserve | reserve | reserve | reserve |
+    /// @param traj_id: 1..7.
     /// @param mirror: 0=normal, 1=mirrored across X-axis (y -> -y, yaw -> -yaw, dy -> -dy, dyaw ->
     /// -dyaw)
     /// @note 仅在当前位置与轨迹起点误差 < 5cm(x), 5cm(y), 5deg(yaw) 时接受。

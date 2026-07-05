@@ -206,52 +206,18 @@ void handleCommand(const Frame& frame)
             const uint16_t traj_id    = read_u16(&data[0]);
             const uint16_t mirror_raw = read_u16(&data[2]);
             const bool     mirror     = (mirror_raw != 0);
-            if (traj_id < 1 || traj_id > 5 || Chassis::loc == nullptr)
+            const auto     trajectory = ::Config::TrajectoryOffline::trajectoryById(
+                    static_cast<int>(traj_id));
+            if (trajectory.points == nullptr || Chassis::loc == nullptr)
                 break;
 
             const auto [cx, cy, cyaw] = Chassis::loc->postureInWorld();
 
             // 获取轨迹起点
-            float sx, sy, syaw;
-            if (traj_id == 1)
-            {
-                const auto& p = ::Config::TrajectoryOffline::traj1::Points[0];
-                sx            = p.x;
-                sy            = p.y;
-                syaw          = p.yaw;
-            }
-            else if (traj_id == 2)
-            {
-                const auto& p = ::Config::TrajectoryOffline::traj2::Points[0];
-                sx            = p.x;
-                sy            = p.y;
-                syaw          = p.yaw;
-            }
-            else if (traj_id == 3)
-            {
-                const auto& p = ::Config::TrajectoryOffline::traj3::Points[0];
-                sx            = p.x;
-                sy            = p.y;
-                syaw          = p.yaw;
-            }
-            else if (traj_id == 4)
-            {
-                const auto& p = ::Config::TrajectoryOffline::traj4::Points[0];
-                sx            = p.x;
-                sy            = p.y;
-                syaw          = p.yaw;
-            }
-            else if (traj_id == 5)
-            {
-                const auto& p = ::Config::TrajectoryOffline::traj5::Points[0];
-                sx            = p.x;
-                sy            = p.y;
-                syaw          = p.yaw;
-            }
-            else
-            {
-                return;
-            }
+            const auto& p    = trajectory.points[0];
+            float       sx   = p.x;
+            float       sy   = p.y;
+            float       syaw = p.yaw;
 
             if (mirror)
             {

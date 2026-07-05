@@ -12,7 +12,9 @@ namespace Config::TrajectoryOffline
 {
 
 /// 离线轨迹播放速度倍率（1.0 = 实时）。
-constexpr float kSpeedRatio = 0.7f;
+constexpr float kSpeedRatio1_3 = 0.7f;
+constexpr float kSpeedRatio4_5 = 0.7f;
+constexpr float kSpeedRatio6_7 = 0.7f;
 
 using ChassisSlaveOffline = chassis::controller::Slave<0, true>;
 

@@ -5,7 +5,7 @@
  * @brief   离线轨迹 constexpr 重采样工具：500Hz → 100Hz，带速度倍率。
  */
 #pragma once
-#include "trajectory_point.hpp"
+#include "dists/trajectory_point.hpp"
 #include <array>
 #include <cstddef>
 
@@ -42,11 +42,12 @@ constexpr auto resampleTrajectory(const std::array<TrajectoryPoint8, NIn>& origi
             // 位置沿速度积分（二阶），替代线性插值以保证积分关系
             // pos(frac) = pos0 + vel0*frac*src_dt + 0.5*(vel1-vel0)/src_dt*(frac*src_dt)²
             //            = pos0 + frac * src_dt * (vel0 + 0.5 * (vel1 - vel0) * frac)
-            const float x_integral   = p0.x + frac * src_dt * (p0.dx + 0.5f * (p1.dx - p0.dx) * frac);
-            const float y_integral   = p0.y + frac * src_dt * (p0.dy + 0.5f * (p1.dy - p0.dy) * frac);
-            const float yaw_integral = p0.yaw + frac * src_dt * (p0.dyaw + 0.5f * (p1.dyaw - p0.dyaw) * frac);
-            const float h_integral   = p0.h + frac * src_dt * (p0.dh + 0.5f * (p1.dh - p0.dh) * frac);
-            result[i]                = {
+            const float x_integral = p0.x + frac * src_dt * (p0.dx + 0.5f * (p1.dx - p0.dx) * frac);
+            const float y_integral = p0.y + frac * src_dt * (p0.dy + 0.5f * (p1.dy - p0.dy) * frac);
+            const float yaw_integral =
+                    p0.yaw + frac * src_dt * (p0.dyaw + 0.5f * (p1.dyaw - p0.dyaw) * frac);
+            const float h_integral = p0.h + frac * src_dt * (p0.dh + 0.5f * (p1.dh - p0.dh) * frac);
+            result[i]              = {
                 x_integral,
                 y_integral,
                 yaw_integral,
@@ -59,11 +60,11 @@ constexpr auto resampleTrajectory(const std::array<TrajectoryPoint8, NIn>& origi
         }
         else
         {
-            result[i]      = original[NIn - 1];
-            result[i].dx   *= speed_ratio;
-            result[i].dy   *= speed_ratio;
+            result[i] = original[NIn - 1];
+            result[i].dx *= speed_ratio;
+            result[i].dy *= speed_ratio;
             result[i].dyaw *= speed_ratio;
-            result[i].dh   *= speed_ratio;
+            result[i].dh *= speed_ratio;
         }
     }
     return result;

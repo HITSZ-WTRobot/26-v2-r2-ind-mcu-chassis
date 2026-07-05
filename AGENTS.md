@@ -107,15 +107,15 @@ Upper-host protocol behavior is likewise feature-gated:
   `StepTargetPos(x,y,yaw) + EndPos(x,y,yaw)`. `StepTargetPos` is a world-frame pose
   on the selected step edge; Step internals use relative poses `R{x,y,yaw}` where
   Forward has relative yaw 0 and Backward has relative yaw 180.
-- Offline trajectory: `0x18 StartOfflineTrajectory` carries `traj_id(1..5)`,
+- Offline trajectory: `0x18 StartOfflineTrajectory` carries `traj_id(1..7)`,
   `mirror(0=normal/1=mirror across X-axis)`, plus reserved fields. It requires
   the current pose to be within 5cm(x), 5cm(y), 5deg(yaw) of the trajectory
   start point. The trajectory points are compile-time static arrays generated at
-  500Hz by `planning/` for curves 1..3 and `planning4/` for curves 4/5, then
-  resampled to 100Hz at build time; the follower switches the chassis into Slave
-  control mode until stopped.
-  Current trajectory data (defined in `planning/dist/`; duration uses
-  `Config::TrajectoryOffline::kSpeedRatio = 0.7`):
+  500Hz by `planning/` for curves 1..3, `planning4/` for curves 4/5, and
+  `planning6/` for curves 6/7, then resampled to 100Hz at build time; the follower
+  switches the chassis into Slave control mode until stopped.
+  Current trajectory data (defined in `UserCode/chassis/trajectory/dists/`; current
+  speed ratios are all `0.7`):
 
   | `traj_id` | Start (x, y, yaw deg, hm) | End (x, y, yaw deg, hm) | Duration |
   |-----------|---------------------------|-------------------------|----------|
@@ -124,6 +124,8 @@ Upper-host protocol behavior is likewise feature-gated:
   | 3 | (8.55, 4.20, 0, 0.412) | (10.75, 2.00, -90, 0.440) | ~5.44s |
   | 4 | (7.90, 5.40, 0, 0.215) | (11.05, 3.227, 0, 0.215) | ~4.89s |
   | 5 | (7.90, 5.40, 0, 0.215) | (10.75, 2.00, -90, 0.440) | ~5.39s |
+  | 6 | (11.45, 5.26, 0, 0.215) | (11.00, 2.975, 0, 0.215) | ~2.21s |
+  | 7 | (11.45, 5.26, 0, 0.215) | (11.00, 2.275, 0, 0.215) | ~2.46s |
 
   When trajectory points are regenerated, the protocol/docs files must be
   updated together.

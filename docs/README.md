@@ -170,7 +170,7 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
 - 仅在当前位置与轨迹起点误差 < 5cm(x), 5cm(y), 5deg(yaw) 时接受启动
 - 启动后底盘进入 Slave 模式；收到其他底盘命令或动作组命令时自动停止并恢复 Master 控制
 
-下表时长为当前 `Config::TrajectoryOffline::kSpeedRatio = 0.7` 下的 100Hz 播放时长：
+下表时长为当前轨迹速度倍率均为 `0.7` 下的 100Hz 播放时长：
 
 | `traj_id` | 起点 (x, y, yaw, h) | 终点 (x, y, yaw, h) | 时长 |
 |-----------|---------------------|---------------------|------|
@@ -179,6 +179,8 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
 | `3` | (8.55, 4.20, 0°, 0.412m) | (10.75, 2.00, -90°, 0.440m) | ~5.44s |
 | `4` | (7.90, 5.40, 0°, 0.215m) | (11.05, 3.227, 0°, 0.215m) | ~4.89s |
 | `5` | (7.90, 5.40, 0°, 0.215m) | (10.75, 2.00, -90°, 0.440m) | ~5.39s |
+| `6` | (11.45, 5.26, 0°, 0.215m) | (11.00, 2.975, 0°, 0.215m) | ~2.21s |
+| `7` | (11.45, 5.26, 0°, 0.215m) | (11.00, 2.275, 0°, 0.215m) | ~2.46s |
 
 ### 6. Grip 夹取机构
 
@@ -244,7 +246,7 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 | `0x15` | `SetMasterChassisVelocity` | `EnablePcControl && EnableWheelChassis` 且 `ctrl` 已存在 | 设置底盘车体系速度指令 | `vx*2000`, `vy*2000`, `wz*100`, `reserve x3` |
 | `0x16` | `SetGripPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 大臂目标，可选控制夹爪 | `arm_pos*100`, `ignored`, `clawMode(0=保持/1=开/2=闭)`, `reserve x3` |
 | `0x17` | `SetGripPresetPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 到预设姿态 | `presetId(0=Standby/1=PrepareGrab/2=Grab/3=Docking)`, `reserve x5` |
-| `0x18` | `StartOfflineTrajectory` | `EnablePcControl && EnableWheelChassis` 且定位已就绪 | 启动离线轨迹跟随 | `traj_id(1..5)`, `mirror(0=normal/1=mirror)`, `reserve x4` |
+| `0x18` | `StartOfflineTrajectory` | `EnablePcControl && EnableWheelChassis` 且定位已就绪 | 启动离线轨迹跟随 | `traj_id(1..7)`, `mirror(0=normal/1=mirror)`, `reserve x4` |
 | `0x19` | `PutKFS` | `EnablePutKfsAction` | 独立底盘 / 升降放卷轴动作 | `x*2000`, `y*2000`, `z*2000`, `yaw*100`, `reserve x2` |
 | `0x21` | `LidarPosture` | `EnablePcLocalization` | 输入外部位姿观测；首个满足接入条件的包触发延迟定位初始化 | `x*2000`, `y*2000`, `yaw*100`, `lidarTimestamp(ms)` |
 | `0x35` | `StepUpR1` | `EnableStepAction` | 触发上 R1 台阶动作 | `stepTarget_x*2000`, `stepTarget_y*2000`, `stepTarget_yaw*100`, `direction(0=Fwd/1=Bwd)`, `reserve x2` |

@@ -191,36 +191,12 @@ void startOfflineTrajectory(const int traj_id, const bool mirror)
     Chassis::motion->disableLift();
 
     // 3. 根据 traj_id 选择轨迹数据
-    const planning::trajectory::TrajectoryPoint8* points = nullptr;
-    size_t                                        count  = 0;
-    switch (traj_id)
-    {
-    case 1:
-        points = traj1::Points.data();
-        count  = traj1::PointCount;
-        break;
-    case 2:
-        points = traj2::Points.data();
-        count  = traj2::PointCount;
-        break;
-    case 3:
-        points = traj3::Points.data();
-        count  = traj3::PointCount;
-        break;
-    case 4:
-        points = traj4::Points.data();
-        count  = traj4::PointCount;
-        break;
-    case 5:
-        points = traj5::Points.data();
-        count  = traj5::PointCount;
-        break;
-    default:
+    const auto trajectory = trajectoryById(traj_id);
+    if (trajectory.points == nullptr)
         goto fail;
-    }
 
     // 4. 启动轨迹（内部会先 cleanup 旧轨迹再启动新轨迹）
-    if (!Chassis::offline_trajectory->start(points, count, mirror))
+    if (!Chassis::offline_trajectory->start(trajectory.points, trajectory.count, mirror))
         goto fail;
     return;
 

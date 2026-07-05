@@ -12,7 +12,7 @@
 #include "isr_lock.h"
 #include "motor_trajectory_slave.hpp"
 #include "motor_vel_controller.hpp"
-#include "trajectory_point.hpp"
+#include "dists/trajectory_point.hpp"
 
 namespace Chassis::controller
 {
