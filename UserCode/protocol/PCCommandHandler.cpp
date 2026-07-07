@@ -549,8 +549,7 @@ void handleCommand(const Frame& frame)
         const chassis::Posture step_target = read_posture(0);
         const chassis::Posture end         = read_posture(6);
 
-        if (Action::Step::inst().isRunning() || Action::UpR1Switch::inst().isRunning() ||
-            Action::PutKFS::inst().isRunning())
+        if (Action::UpR1Switch::inst().isRunning() || Action::PutKFS::inst().isRunning())
         {
             reportStepBusy();
             break;
