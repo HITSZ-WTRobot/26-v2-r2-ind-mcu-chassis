@@ -16,6 +16,12 @@
 namespace Grip
 {
 
+enum class ClawState
+{
+    Open,
+    Closed,
+};
+
 /**
  * @brief Grip 低层机构对象
  *
@@ -73,6 +79,12 @@ public:
     void openClaw();
     /** @brief 直接控制夹爪 GPIO 闭合。 */
     void closeClaw();
+    /** @brief 按软件期望状态控制夹爪。 */
+    void setClaw(ClawState state);
+    /** @brief 当前夹爪的软件期望状态。 */
+    [[nodiscard]] ClawState clawState() const { return claw_state_; }
+    /** @brief 强制实际夹爪输出保持张开；软件期望状态仍由 openClaw/closeClaw 维护。 */
+    void setClawOpenOverride(bool enabled);
     /** @brief 立即停止当前轨迹。 */
     void stop();
 
@@ -105,6 +117,10 @@ private:
 
     /// 夹爪气缸 / 电磁控制 GPIO。
     bsp::gpio::GpioPinOutput claw_{};
+    /// 当前夹爪的软件期望状态；KEY0 覆写期间实际 GPIO 可能被强制张开。
+    volatile ClawState claw_state_{ ClawState::Open };
+    /// 临时强制夹爪张开，用于 KEY0 人工覆写。
+    volatile bool claw_open_override_{ false };
 
     /// 最近一次姿态规划失败轴掩码；成功规划会清零。
     uint8_t last_plan_failure_mask_{ 0 };
@@ -118,6 +134,8 @@ private:
      * - 规划失败时，立即 stop，避免继续沿旧轨迹运行。
      */
     bool planPose(const Config::JointPose& pose);
+    /** @brief 根据覆写状态把夹爪期望状态落到实际 GPIO 输出。 */
+    void applyClawOutput(ClawState state);
 };
 
 /// 全局单例风格 grip 入口，由 Grip::init() 负责创建。

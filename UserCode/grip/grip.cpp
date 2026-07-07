@@ -135,12 +135,33 @@ float Grip::armPosition() const
 
 void Grip::openClaw()
 {
-    claw_.reset();
+    setClaw(ClawState::Open);
 }
 
 void Grip::closeClaw()
 {
-    claw_.set();
+    setClaw(ClawState::Closed);
+}
+
+void Grip::setClaw(const ClawState state)
+{
+    claw_state_ = state;
+    applyClawOutput(state);
+}
+
+void Grip::setClawOpenOverride(const bool enabled)
+{
+    claw_open_override_ = enabled;
+    applyClawOutput(claw_state_);
+}
+
+void Grip::applyClawOutput(const ClawState state)
+{
+    const ClawState output_state = claw_open_override_ ? ClawState::Open : state;
+    if (output_state == ClawState::Open)
+        claw_.reset();
+    else
+        claw_.set();
 }
 
 void Grip::stop()

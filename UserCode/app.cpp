@@ -11,6 +11,7 @@
 #include "cmsis_os2.h"
 #include "connection.hpp"
 #include "device.hpp"
+#include "gpio_driver.hpp"
 #include "grip/actions/spear_grab.hpp"
 #include "grip/grip.hpp"
 #include "i2c.hpp"
@@ -24,6 +25,40 @@ namespace
 constexpr uint32_t GuardStopFlag = 1U << 0;
 
 osThreadId_t guard_task{};
+bsp::gpio::GpioPinInput key0{ KEY0_GPIO_Port, KEY0_Pin };
+bool key0_claw_override_active{ false };
+Grip::ClawState key0_claw_restore_state{ Grip::ClawState::Open };
+
+void handleKey0ClawOverride()
+{
+    if constexpr (!ProjectParts::EnableGrip)
+    {
+        return;
+    }
+    else
+    {
+        if (Grip::grip == nullptr)
+            return;
+
+        if (key0.isReset())
+        {
+            if (!key0_claw_override_active)
+            {
+                key0_claw_restore_state    = Grip::grip->clawState();
+                key0_claw_override_active = true;
+            }
+            Grip::grip->setClawOpenOverride(true);
+            return;
+        }
+
+        if (key0.isSet() && key0_claw_override_active)
+        {
+            Grip::grip->setClaw(key0_claw_restore_state);
+            Grip::grip->setClawOpenOverride(false);
+            key0_claw_override_active = false;
+        }
+    }
+}
 
 void guardStopAll()
 {
@@ -154,6 +189,9 @@ void TIM_Callback_100Hz(TIM_HandleTypeDef* htim)
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
     bsp::gpio::DispatchExtiInterrupt(GPIO_Pin);
+    // ai 写的，shit
+    if (GPIO_Pin == KEY0_Pin)
+        handleKey0ClawOverride();
 }
 
 namespace Arena
