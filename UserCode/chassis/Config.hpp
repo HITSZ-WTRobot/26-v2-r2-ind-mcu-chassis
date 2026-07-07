@@ -244,7 +244,9 @@ constexpr TrajectoryLimit UpR1TrajectoryLimit    = MaxTrajectoryLimit * 0.2;
 constexpr TrajectoryLimit Down400TrajectoryLimit = MaxTrajectoryLimit * 0.2;
 constexpr TrajectoryLimit UpEndTrajectoryLimit   = MaxTrajectoryLimit * 0.3;
 
-constexpr TrajectoryLimit DefaultWuguanLimit = MaxTrajectoryLimit * 0.65;
+constexpr TrajectoryLimit DefaultWuguanLimit  = MaxTrajectoryLimit * 0.65;
+constexpr TrajectoryLimit PutKFSPrepare2Limit = DefaultWuguanLimit * 0.8f;
+constexpr TrajectoryLimit PutKFSTargetLimit   = DefaultWuguanLimit * 0.5f;
 
 constexpr TrajectoryTrackingThreshold DefaultTrajectoryTrackingThreshold{
     .x   = 0.01f,

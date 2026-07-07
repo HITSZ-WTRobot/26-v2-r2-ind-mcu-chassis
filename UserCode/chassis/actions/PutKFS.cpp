@@ -60,7 +60,8 @@ void PutKFS::abort()
     state_ = State::Done;
 }
 
-bool PutKFS::setChassisTarget(const chassis::Posture& target)
+bool PutKFS::setChassisTarget(const chassis::Posture&                            target,
+                              const Chassis::ChassisController::TrajectoryLimit& limit)
 {
     if (Chassis::ctrl == nullptr)
     {
@@ -70,8 +71,7 @@ bool PutKFS::setChassisTarget(const chassis::Posture& target)
         return false;
     }
 
-    if (!Chassis::ctrl->setTargetPostureInWorld(target,
-                                                Chassis::Config::Control::DefaultWuguanLimit))
+    if (!Chassis::ctrl->setTargetPostureInWorld(target, limit))
     {
         Diagnostics::StepAction::report(diagnosticContext(),
                                         Diagnostics::StepAction::Reason::ChassisPlanFailed,
@@ -186,7 +186,8 @@ void PutKFS::update()
             std::fabs(chassis::Posture::yawError(rel.yaw, 0.0f)) < Prepare1YawThreshold &&
             Chassis::motion->isLiftAllFinished())
         {
-            if (!setChassisTarget(targetRelativePosture(Prepare2RelativePosture)))
+            if (!setChassisTarget(targetRelativePosture(Prepare2RelativePosture),
+                                  Chassis::Config::Control::PutKFSPrepare2Limit))
                 return;
 
             state_ = State::S02_ToPrepare2;
@@ -200,7 +201,7 @@ void PutKFS::update()
             std::fabs(chassis::Posture::yawError(rel.yaw, 0.0f)) < Prepare2YawThreshold &&
             Chassis::motion->isLiftAllFinished())
         {
-            if (!setChassisTarget(target_posture_))
+            if (!setChassisTarget(target_posture_, Chassis::Config::Control::PutKFSTargetLimit))
                 return;
 
             state_ = State::S03_ToTarget;

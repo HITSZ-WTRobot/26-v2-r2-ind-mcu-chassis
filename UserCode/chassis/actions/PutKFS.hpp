@@ -78,7 +78,10 @@ private:
     }
 
     [[nodiscard]] static bool dependencyReady();
-    [[nodiscard]] bool        setChassisTarget(const chassis::Posture& target);
+    [[nodiscard]] bool setChassisTarget(
+            const chassis::Posture&                            target,
+            const Chassis::ChassisController::TrajectoryLimit& limit =
+                    Chassis::Config::Control::DefaultWuguanLimit);
     [[nodiscard]] bool        moveLiftAll(float position);
 
     void abort();
