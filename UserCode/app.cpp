@@ -24,10 +24,10 @@ namespace
 {
 constexpr uint32_t GuardStopFlag = 1U << 0;
 
-osThreadId_t guard_task{};
+osThreadId_t            guard_task{};
 bsp::gpio::GpioPinInput key0{ KEY0_GPIO_Port, KEY0_Pin };
-bool key0_claw_override_active{ false };
-Grip::ClawState key0_claw_restore_state{ Grip::ClawState::Open };
+bool                    key0_claw_override_active{ false };
+Grip::ClawState         key0_claw_restore_state{ Grip::ClawState::Open };
 
 void handleKey0ClawOverride()
 {
@@ -44,7 +44,7 @@ void handleKey0ClawOverride()
         {
             if (!key0_claw_override_active)
             {
-                key0_claw_restore_state    = Grip::grip->clawState();
+                key0_claw_restore_state   = Grip::grip->clawState();
                 key0_claw_override_active = true;
             }
             Grip::grip->setClawOpenOverride(true);
@@ -327,6 +327,11 @@ extern "C" void Init(void* argument)
 
     // 仅在底盘轮组启用时，才真正使能底盘控制器。
     Chassis::enable();
+    if constexpr (ProjectParts::EnableWheelChassis)
+    {
+        if (Chassis::ctrl != nullptr)
+            Chassis::ctrl->hold(); // 直接停下来
+    }
 
     // 等待启动
     osDelay(1000);
