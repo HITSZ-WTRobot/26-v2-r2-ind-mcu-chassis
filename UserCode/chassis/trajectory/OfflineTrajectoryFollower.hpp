@@ -150,6 +150,20 @@ public:
         motor_slave_.disable();
     }
 
+    /// 回到未启动状态，供运行期全局复位清除离线轨迹反馈状态。
+    void reset()
+    {
+        cleanup();
+        {
+            ISRGuard lock{};
+            points_     = nullptr;
+            count_      = 0;
+            index_      = 0;
+            mirror_     = false;
+            yaw_offset_ = 0.0f;
+        }
+    }
+
     [[nodiscard]] bool isActive() const { return !stopped_ && points_ != nullptr; }
     [[nodiscard]] bool isFinished() const
     {

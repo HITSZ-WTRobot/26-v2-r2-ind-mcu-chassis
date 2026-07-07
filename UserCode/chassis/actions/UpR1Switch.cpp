@@ -32,6 +32,7 @@ UpR1Switch::UpR1Switch()
     };
 
     task_ = osThreadNew(TaskEntry, this, &attr);
+    state_mutex_ = osMutexNew(nullptr);
 }
 
 UpR1Switch& UpR1Switch::inst()
@@ -123,17 +124,42 @@ void UpR1Switch::abort()
 
 void UpR1Switch::reset()
 {
+    osMutexAcquire(state_mutex_, osWaitForever);
+
+    if (Chassis::ctrl != nullptr)
+        Chassis::ctrl->stop();
+
+    if (lift_front_ != nullptr)
+    {
+        lift_front_->stop();
+        lift_front_->setGrounding(true);
+    }
+
+    if (lift_rear_ != nullptr && lift_rear_ != lift_front_)
+    {
+        lift_rear_->stop();
+        lift_rear_->setGrounding(true);
+    }
+
+    if (Chassis::motion != nullptr)
+        (void)Chassis::motion->enableRearWheel();
+
     state_      = State::Idle;
     lift_front_ = nullptr;
     lift_rear_  = nullptr;
     switches_   = {};
+
+    osMutexRelease(state_mutex_);
 }
 
 void UpR1Switch::start()
 {
+    osMutexAcquire(state_mutex_, osWaitForever);
+
     if (isRunning())
     {
         Diagnostics::StepAction::report(diagnosticContext(), Diagnostics::StepAction::Reason::Busy);
+        osMutexRelease(state_mutex_);
         return;
     }
 
@@ -141,12 +167,14 @@ void UpR1Switch::start()
     {
         Diagnostics::StepAction::report(diagnosticContext(),
                                         Diagnostics::StepAction::Reason::DependencyNotReady);
+        osMutexRelease(state_mutex_);
         return;
     }
     if (task_ == nullptr)
     {
         Diagnostics::StepAction::report(diagnosticContext(),
                                         Diagnostics::StepAction::Reason::DependencyNotReady);
+        osMutexRelease(state_mutex_);
         return;
     }
 
@@ -161,12 +189,19 @@ void UpR1Switch::start()
     Chassis::ctrl->stop();
 
     if (!moveLift(lift_front_, Position::UpR1, OnloadLimit))
+    {
+        osMutexRelease(state_mutex_);
         return;
+    }
     if (!moveLift(lift_rear_, Position::UpR1, OnloadLimit))
+    {
+        osMutexRelease(state_mutex_);
         return;
+    }
 
     state_ = State::Up0_Lifting;
     osThreadFlagsSet(task_, FlagStart);
+    osMutexRelease(state_mutex_);
 }
 
 void UpR1Switch::update()
@@ -278,7 +313,14 @@ void UpR1Switch::update()
 
         while (isRunning())
         {
+            osMutexAcquire(state_mutex_, osWaitForever);
+            if (!isRunning())
+            {
+                osMutexRelease(state_mutex_);
+                break;
+            }
             update();
+            osMutexRelease(state_mutex_);
             osDelay(1);
         }
     }

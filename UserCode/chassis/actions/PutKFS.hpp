@@ -50,17 +50,20 @@ public:
     [[nodiscard]] bool isIdle() const { return state_ == State::Idle; }
     [[nodiscard]] bool isFinished() const { return state_ == State::Done; }
     [[nodiscard]] bool isRunning() const { return !isIdle() && !isFinished(); }
+    /** @brief 停止当前 PutKFS 动作并回到未启动状态。 */
+    void reset();
 
 private:
     static constexpr chassis::Posture Prepare1RelativePosture{ -1.4f, 0.0f, 0.0f };
     static constexpr chassis::Posture Prepare2RelativePosture{ -0.4f, 0.0f, 0.0f };
-    static constexpr float            Prepare1YThreshold   = 0.05f;
-    static constexpr float            Prepare2YThreshold   = 0.01f;
-    static constexpr float            Prepare1YawThreshold = 1.0f;
-    static constexpr float            Prepare2YawThreshold = 0.5f;
+    static constexpr float            Prepare1YThreshold    = 0.05f;
+    static constexpr float            Prepare2YThreshold    = 0.01f;
+    static constexpr float            Prepare1YawThreshold  = 1.0f;
+    static constexpr float            Prepare2YawThreshold  = 0.5f;
     static constexpr float            YMoveEnableXThreshold = 3.8f;
 
     osThreadId_t task_{};
+    osMutexId_t  state_mutex_{};
 
     State state_ = State::Idle;
 
@@ -78,11 +81,10 @@ private:
     }
 
     [[nodiscard]] static bool dependencyReady();
-    [[nodiscard]] bool setChassisTarget(
-            const chassis::Posture&                            target,
-            const Chassis::ChassisController::TrajectoryLimit& limit =
-                    Chassis::Config::Control::DefaultWuguanLimit);
-    [[nodiscard]] bool        moveLiftAll(float position);
+    [[nodiscard]] bool setChassisTarget(const chassis::Posture&                            target,
+                                        const Chassis::ChassisController::TrajectoryLimit& limit =
+                                                Chassis::Config::Control::DefaultWuguanLimit);
+    [[nodiscard]] bool moveLiftAll(float position);
 
     void abort();
 

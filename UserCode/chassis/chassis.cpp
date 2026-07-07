@@ -219,6 +219,20 @@ void stopOfflineTrajectory()
     if (ctrl != nullptr)
         ctrl->enable();
 }
+
+void resetOfflineTrajectory()
+{
+    if (offline_trajectory == nullptr)
+        return;
+
+    offline_trajectory->reset();
+
+    if (motion != nullptr)
+        motion->enableLift();
+
+    if (ctrl != nullptr)
+        ctrl->enable();
+}
 } // namespace Chassis
 
 // 系统初始化钩子

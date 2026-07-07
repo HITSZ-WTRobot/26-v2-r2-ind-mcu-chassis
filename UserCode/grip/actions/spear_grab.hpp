@@ -63,6 +63,9 @@ public:
     /** @brief 是否仍在运行中。 */
     [[nodiscard]] bool isRunning() const;
 
+    /** @brief 停止当前取矛动作并回到未启动状态。 */
+    void reset();
+
     /** @brief 阻塞等待动作结束。 */
     void waitForFinish() const;
 
@@ -122,6 +125,7 @@ private:
 
     /// 后台状态机线程句柄。
     osThreadId_t task_{};
+    osMutexId_t  state_mutex_{};
     /// 当前高层动作阶段。
     State state_ = State::Idle;
     /// 本轮动作是否以失败方式收敛；Done 只表示状态机已经停下。

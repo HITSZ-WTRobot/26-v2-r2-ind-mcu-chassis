@@ -22,12 +22,24 @@
 
 namespace
 {
-constexpr uint32_t GuardStopFlag = 1U << 0;
+constexpr uint32_t               GuardStopFlag       = 1U << 0;
+constexpr uint32_t               GlobalResetFlag     = 1U << 0;
+constexpr uint32_t               Key1ResetDebounceMs = 50U;
+constexpr Chassis::Config::Limit ResetLiftNormalLimit{
+    Chassis::Config::Lift::MaxSpeed,
+    2.0f,
+    2.0f * 50.0f,
+};
 
 osThreadId_t            guard_task{};
+osThreadId_t            global_reset_task{};
 bsp::gpio::GpioPinInput key0{ KEY0_GPIO_Port, KEY0_Pin };
+// KEY1 is the runtime global reset key. It is active-low like KEY0.
+bsp::gpio::GpioPinInput key1{ KEY1_GPIO_Port, KEY1_Pin };
 bool                    key0_claw_override_active{ false };
 Grip::ClawState         key0_claw_restore_state{ Grip::ClawState::Open };
+volatile bool           global_reset_ready{ false };
+volatile uint32_t       key1_last_reset_request_tick{ 0U };
 
 void handleKey0ClawOverride()
 {
@@ -57,6 +69,91 @@ void handleKey0ClawOverride()
             Grip::grip->setClawOpenOverride(false);
             key0_claw_override_active = false;
         }
+    }
+}
+
+void handleKey1GlobalResetRequest()
+{
+    if (!key1.isReset())
+        return;
+
+    if (!global_reset_ready || global_reset_task == nullptr)
+        return;
+
+    const uint32_t now = HAL_GetTick();
+    if (now - key1_last_reset_request_tick < Key1ResetDebounceMs)
+        return;
+
+    key1_last_reset_request_tick = now;
+    (void)osThreadFlagsSet(global_reset_task, GlobalResetFlag);
+}
+
+void resetAllActions()
+{
+    if constexpr (ProjectParts::EnableStepAction)
+    {
+        Action::Step::inst().reset();
+        Action::UpR1Switch::inst().reset();
+    }
+
+    if constexpr (ProjectParts::EnablePutKfsAction)
+        Action::PutKFS::inst().reset();
+
+    if constexpr (ProjectParts::EnableSpearGrabAction)
+        Grip::Action::SpearGrab::inst().reset();
+}
+
+void globalResetAll()
+{
+    Chassis::resetOfflineTrajectory();
+
+    resetAllActions();
+
+    if (Chassis::loc_ekf != nullptr)
+    {
+        Chassis::loc_ekf->setGyroEnabled(true);
+        Chassis::loc_ekf->setLidarEnabled(true);
+    }
+
+    if constexpr (ProjectParts::EnableGrip)
+    {
+        key0_claw_override_active = false;
+        if (Grip::grip != nullptr)
+        {
+            Grip::grip->setClawOpenOverride(false);
+            (void)Grip::grip->toStandbyPose();
+        }
+    }
+
+    if constexpr (ProjectParts::EnableWheelChassis)
+    {
+        if (Chassis::ctrl != nullptr)
+            Chassis::ctrl->hold();
+    }
+
+    if constexpr (ProjectParts::EnableLift)
+    {
+        if (Chassis::motion != nullptr)
+        {
+            Chassis::motion->lift(Chassis::IndLiftMecanum4::LiftType::Front).setGrounding(true);
+            Chassis::motion->lift(Chassis::IndLiftMecanum4::LiftType::Rear).setGrounding(true);
+            (void)Chassis::motion->enableRearWheel();
+            Chassis::motion->liftAllTo(Chassis::Config::Lift::Position::Normal,
+                                       ResetLiftNormalLimit);
+        }
+    }
+
+    Protocol::ActionState::updateTable();
+}
+
+[[noreturn]] void GlobalResetTask(void* argument)
+{
+    (void)argument;
+
+    for (;;)
+    {
+        osThreadFlagsWait(GlobalResetFlag, osFlagsWaitAny, osWaitForever);
+        globalResetAll();
     }
 }
 
@@ -114,6 +211,19 @@ void guardInit()
 
     guard_task = osThreadNew(GuardTask, nullptr, &attr);
     if (guard_task == nullptr)
+        Error_Handler();
+}
+
+void globalResetInit()
+{
+    constexpr osThreadAttr_t attr{
+        .name       = "global-reset",
+        .stack_size = 1024U * sizeof(uint32_t),
+        .priority   = osPriorityRealtime,
+    };
+
+    global_reset_task = osThreadNew(GlobalResetTask, nullptr, &attr);
+    if (global_reset_task == nullptr)
         Error_Handler();
 }
 } // namespace
@@ -192,6 +302,8 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
     // ai 写的，shit
     if (GPIO_Pin == KEY0_Pin)
         handleKey0ClawOverride();
+    if (GPIO_Pin == KEY1_Pin)
+        handleKey1GlobalResetRequest();
 }
 
 namespace Arena
@@ -246,6 +358,7 @@ extern "C" void Init(void* argument)
         Error_Handler();
 
     guardInit();
+    globalResetInit();
 
     // 启动定时器
     // 使用 1 kHz 周期中断 + 半周期后比较中断，把“控制计算”和“CAN 发送 / 管理刷新”分到两个半拍。
@@ -332,6 +445,7 @@ extern "C" void Init(void* argument)
         if (Chassis::ctrl != nullptr)
             Chassis::ctrl->hold(); // 直接停下来
     }
+    global_reset_ready = true;
 
     // 等待启动
     osDelay(1000);

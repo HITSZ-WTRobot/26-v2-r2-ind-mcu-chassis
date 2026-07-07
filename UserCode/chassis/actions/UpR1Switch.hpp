@@ -60,6 +60,7 @@ public:
 
 private:
     osThreadId_t task_{};
+    osMutexId_t  state_mutex_{};
 
     std::array<InfraredSwitch*, 4> switches_{};
 

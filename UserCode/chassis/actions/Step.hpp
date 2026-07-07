@@ -100,6 +100,9 @@ public:
 
     [[nodiscard]] bool isRunning() const { return !isFinished() && !isIdle(); }
 
+    /** @brief 停止当前 Step 动作并回到未启动状态。 */
+    void reset();
+
     /**
      * 等待执行完成
      */
@@ -111,6 +114,7 @@ public:
 
 private:
     osThreadId_t task_;
+    osMutexId_t  state_mutex_{};
     osMutexId_t  pending_mutex_{};
 
     void prepare(const chassis::Posture& stepTargetPos,

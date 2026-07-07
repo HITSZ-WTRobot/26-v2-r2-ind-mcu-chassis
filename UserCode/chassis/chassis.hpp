@@ -52,4 +52,6 @@ void startOfflineTrajectory(int traj_id, bool mirror);
 
 void stopOfflineTrajectory();
 
+void resetOfflineTrajectory();
+
 } // namespace Chassis

@@ -31,6 +31,7 @@ Step::Step()
     };
     task_ = osThreadNew(TaskEntry, this, &attr);
 
+    state_mutex_   = osMutexNew(nullptr);
     pending_mutex_ = osMutexNew(nullptr);
 }
 
@@ -248,6 +249,41 @@ void Step::abort()
     pending_steps_.clear();
 }
 
+void Step::reset()
+{
+    osMutexAcquire(state_mutex_, osWaitForever);
+
+    if (Chassis::ctrl != nullptr)
+        Chassis::ctrl->stop();
+    if (front_ != nullptr)
+        front_->stop();
+    if (rear_ != nullptr && rear_ != front_)
+        rear_->stop();
+
+    osMutexAcquire(pending_mutex_, osWaitForever);
+    pending_steps_.clear();
+    osMutexRelease(pending_mutex_);
+
+    final_height_          = FinalHeight::Low;
+    height_                = Height::Step200;
+    direction_             = Direction::Forward;
+    type_                  = Type::None;
+    dir_relative_yaw_      = 0.0f;
+    chassis_state_         = ChassisState::Idle;
+    front_state_           = LiftState::Idle;
+    rear_state_            = LiftState::Idle;
+    failed_                = false;
+    current_step_          = {};
+    step_target_pos_       = {};
+    end_pos_               = {};
+    compensation_velocity_ = {};
+    front_                 = nullptr;
+    rear_                  = nullptr;
+    switches               = {};
+
+    osMutexRelease(state_mutex_);
+}
+
 bool Step::setChassisTarget(const chassis::Posture& target)
 {
     if (Chassis::ctrl == nullptr)
@@ -318,6 +354,8 @@ void Step::up(const chassis::Posture& stepTargetPos,
               const FinalHeight       endHeight,
               const Height            height)
 {
+    osMutexAcquire(state_mutex_, osWaitForever);
+
     if (isRunning())
     {
         const StepAction step{ Type::Up, stepTargetPos, endPos, dir, endHeight, height };
@@ -327,17 +365,20 @@ void Step::up(const chassis::Posture& stepTargetPos,
             pending_steps_.push(step);
         }
         osMutexRelease(pending_mutex_);
+        osMutexRelease(state_mutex_);
         return;
     }
     if (!dependencyReady())
     {
         Diagnostics::StepAction::report(diagnosticContext(),
                                         Diagnostics::StepAction::Reason::DependencyNotReady);
+        osMutexRelease(state_mutex_);
         return;
     }
 
     startFromPending({ Type::Up, stepTargetPos, endPos, dir, endHeight, height });
     osThreadFlagsSet(task_, FlagStart);
+    osMutexRelease(state_mutex_);
 }
 
 /**
@@ -347,15 +388,19 @@ void Step::up(const chassis::Posture& stepTargetPos,
  */
 void Step::upR1(const chassis::Posture& stepTargetPos, const Direction dir)
 {
+    osMutexAcquire(state_mutex_, osWaitForever);
+
     if (isRunning())
     {
         Diagnostics::StepAction::report(diagnosticContext(), Diagnostics::StepAction::Reason::Busy);
+        osMutexRelease(state_mutex_);
         return;
     }
     if (!dependencyReady())
     {
         Diagnostics::StepAction::report(diagnosticContext(),
                                         Diagnostics::StepAction::Reason::DependencyNotReady);
+        osMutexRelease(state_mutex_);
         return;
     }
 
@@ -373,27 +418,41 @@ void Step::upR1(const chassis::Posture& stepTargetPos, const Direction dir)
     rear_state_    = LiftState::Up1_Lifting;
 
     if (!moveLift(front_, stepUpPosition(), OnloadLimit))
+    {
+        osMutexRelease(state_mutex_);
         return;
+    }
     if (!moveLift(rear_, stepUpPosition(), OnloadLimit))
+    {
+        osMutexRelease(state_mutex_);
         return;
+    }
 
     if (!setChassisTarget(stepRelativePosture(-(HalfChassisDiagonal + SafeDistance))))
+    {
+        osMutexRelease(state_mutex_);
         return;
+    }
 
     osThreadFlagsSet(task_, FlagStart);
+    osMutexRelease(state_mutex_);
 }
 
 void Step::upR1_direct(const Direction dir)
 {
+    osMutexAcquire(state_mutex_, osWaitForever);
+
     if (isRunning())
     {
         Diagnostics::StepAction::report(diagnosticContext(), Diagnostics::StepAction::Reason::Busy);
+        osMutexRelease(state_mutex_);
         return;
     }
     if (!dependencyReady())
     {
         Diagnostics::StepAction::report(diagnosticContext(),
                                         Diagnostics::StepAction::Reason::DependencyNotReady);
+        osMutexRelease(state_mutex_);
         return;
     }
 
@@ -431,11 +490,18 @@ void Step::upR1_direct(const Direction dir)
     rear_state_    = LiftState::Up1_Lifting;
 
     if (!moveLift(front_, stepUpPosition(), OnloadLimit))
+    {
+        osMutexRelease(state_mutex_);
         return;
+    }
     if (!moveLift(rear_, stepUpPosition(), OnloadLimit))
+    {
+        osMutexRelease(state_mutex_);
         return;
+    }
 
     osThreadFlagsSet(task_, FlagStart);
+    osMutexRelease(state_mutex_);
 }
 
 void Step::down(const chassis::Posture& stepTargetPos,
@@ -444,6 +510,8 @@ void Step::down(const chassis::Posture& stepTargetPos,
                 const FinalHeight       endHeight,
                 const Height            height)
 {
+    osMutexAcquire(state_mutex_, osWaitForever);
+
     if (isRunning())
     {
         const StepAction step{ Type::Down, stepTargetPos, endPos, dir, endHeight, height };
@@ -453,17 +521,20 @@ void Step::down(const chassis::Posture& stepTargetPos,
             pending_steps_.push(step);
         }
         osMutexRelease(pending_mutex_);
+        osMutexRelease(state_mutex_);
         return;
     }
     if (!dependencyReady())
     {
         Diagnostics::StepAction::report(diagnosticContext(),
                                         Diagnostics::StepAction::Reason::DependencyNotReady);
+        osMutexRelease(state_mutex_);
         return;
     }
 
     startFromPending({ Type::Down, stepTargetPos, endPos, dir, endHeight, height });
     osThreadFlagsSet(task_, FlagStart);
+    osMutexRelease(state_mutex_);
 }
 
 void Step::startFromPending(const StepAction& step)
@@ -566,8 +637,7 @@ void Step::update()
 
     // UpR1 direct：先保证前后 lift 已经到 R1 高度，再进入原收前腿流程。
     case ChassisState::UpR1Direct_WaitLiftUp:
-        if (front_state_ == LiftState::Up2_WaitRetract &&
-            rear_state_ == LiftState::Up2_WaitRetract)
+        if (front_state_ == LiftState::Up2_WaitRetract && rear_state_ == LiftState::Up2_WaitRetract)
         {
             chassis_state_ = ChassisState::Up2_WaitFrontRetract;
         }
@@ -993,7 +1063,14 @@ void Step::update()
 
         while (isRunning())
         {
+            osMutexAcquire(state_mutex_, osWaitForever);
+            if (!isRunning())
+            {
+                osMutexRelease(state_mutex_);
+                break;
+            }
             update();
+            osMutexRelease(state_mutex_);
             osDelay(1);
         }
     }

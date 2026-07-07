@@ -26,6 +26,7 @@ SpearGrab::SpearGrab()
         .priority   = osPriorityNormal,
     };
     task_ = osThreadNew(TaskEntry, this, &attr);
+    state_mutex_ = osMutexNew(nullptr);
 }
 
 SpearGrab& SpearGrab::inst()
@@ -162,6 +163,8 @@ void SpearGrab::grab(const chassis::Posture& target_pos,
                      const chassis::Posture& end_pos,
                      const float             lift_execute)
 {
+    osMutexAcquire(state_mutex_, osWaitForever);
+
     // 若上次已结束，则允许复位到 Idle 重新启动一轮动作。
     if (!canStart())
     {
@@ -169,6 +172,7 @@ void SpearGrab::grab(const chassis::Posture& target_pos,
                 diagnosticContext(),
                 isRunning() ? Diagnostics::SpearGrabAction::Reason::Busy
                             : Diagnostics::SpearGrabAction::Reason::DependencyNotReady);
+        osMutexRelease(state_mutex_);
         return;
     }
 
@@ -192,6 +196,7 @@ void SpearGrab::grab(const chassis::Posture& target_pos,
     {
         Diagnostics::SpearGrabAction::report(diagnosticContext(),
                                              Diagnostics::SpearGrabAction::Reason::InvalidArgument);
+        osMutexRelease(state_mutex_);
         return;
     }
 
@@ -208,13 +213,17 @@ void SpearGrab::grab(const chassis::Posture& target_pos,
     if (!::Grip::grip->toJointPose(::Grip::Config::Poses::PrepareGrab1))
     {
         reportGripPlanFailure();
+        osMutexRelease(state_mutex_);
         return;
     }
 
     if (!setChassisTarget(prepare_safe_pos_,
                           Master::TrajectoryLinkMode::CurrentState,
                           Config::SpearGrab::PrepareGrabLimit))
+    {
+        osMutexRelease(state_mutex_);
         return;
+    }
 
     if constexpr (ProjectParts::EnableLift)
     {
@@ -224,10 +233,13 @@ void SpearGrab::grab(const chassis::Posture& target_pos,
 
     state_ = State::MovingGripToPrepare1;
     osThreadFlagsSet(task_, FlagStart);
+    osMutexRelease(state_mutex_);
 }
 
 void SpearGrab::retry(const chassis::Posture& end_pos)
 {
+    osMutexAcquire(state_mutex_, osWaitForever);
+
     // 若上次已结束，则允许复位到 Idle 重新启动一轮动作。
     if (!canStart())
     {
@@ -235,6 +247,7 @@ void SpearGrab::retry(const chassis::Posture& end_pos)
                 diagnosticContext(),
                 isRunning() ? Diagnostics::SpearGrabAction::Reason::Busy
                             : Diagnostics::SpearGrabAction::Reason::DependencyNotReady);
+        osMutexRelease(state_mutex_);
         return;
     }
 
@@ -248,6 +261,7 @@ void SpearGrab::retry(const chassis::Posture& end_pos)
     if (!::Grip::grip->toDockingPose())
     {
         reportGripPlanFailure();
+        osMutexRelease(state_mutex_);
         return;
     }
 
@@ -258,10 +272,14 @@ void SpearGrab::retry(const chassis::Posture& end_pos)
     }
 
     if (!setChassisTarget(end_pos_, Master::TrajectoryLinkMode::CurrentState))
+    {
+        osMutexRelease(state_mutex_);
         return;
+    }
 
     state_ = State::MovingToEnd;
     osThreadFlagsSet(task_, FlagStart);
+    osMutexRelease(state_mutex_);
 }
 
 bool SpearGrab::isIdle() const
@@ -277,6 +295,31 @@ bool SpearGrab::isFinished() const
 bool SpearGrab::isRunning() const
 {
     return state_ != State::Idle && state_ != State::Done;
+}
+
+void SpearGrab::reset()
+{
+    osMutexAcquire(state_mutex_, osWaitForever);
+
+    if (Chassis::ctrl != nullptr)
+        Chassis::ctrl->stop();
+    if (::Grip::grip != nullptr)
+        ::Grip::grip->stop();
+
+    state_                   = State::Done;
+    failed_                  = false;
+    target_pos_              = {};
+    end_pos_                 = {};
+    end_pos_rel_to_target_   = {};
+    prepare_safe_pos_        = {};
+    prepare_approach_pos_    = {};
+    leave_target_x_only_pos_ = {};
+    lift_execute_            = 0.0f;
+    post_grab_lift_pos_      = 0.0f;
+    wait_state_since_ms_     = 0U;
+    wait_settle_since_ms_    = 0U;
+
+    osMutexRelease(state_mutex_);
 }
 
 void SpearGrab::waitForFinish() const
@@ -503,9 +546,16 @@ void SpearGrab::update()
     {
         // 空闲时阻塞等待启动，避免线程空转占用 CPU。
         osThreadFlagsWait(FlagStart, osFlagsWaitAll, osWaitForever);
-        while (!isFinished())
+        while (isRunning())
         {
+            osMutexAcquire(state_mutex_, osWaitForever);
+            if (!isRunning())
+            {
+                osMutexRelease(state_mutex_);
+                break;
+            }
             update();
+            osMutexRelease(state_mutex_);
             // 当前状态机依赖 1 ms 粒度推进，delay 同时也作为时间基准。
             osDelay(1);
         }

@@ -29,6 +29,7 @@ PutKFS::PutKFS()
     };
 
     task_ = osThreadNew(TaskEntry, this, &attr);
+    state_mutex_ = osMutexNew(nullptr);
 }
 
 PutKFS& PutKFS::inst()
@@ -58,6 +59,26 @@ void PutKFS::abort()
     }
 
     state_ = State::Done;
+}
+
+void PutKFS::reset()
+{
+    osMutexAcquire(state_mutex_, osWaitForever);
+
+    if (Chassis::ctrl != nullptr)
+        Chassis::ctrl->stop();
+
+    if (Chassis::motion != nullptr)
+    {
+        Chassis::motion->lift(LiftType::Front).stop();
+        Chassis::motion->lift(LiftType::Rear).stop();
+    }
+
+    state_           = State::Idle;
+    target_posture_  = {};
+    target_lift_pos_ = 0.0f;
+
+    osMutexRelease(state_mutex_);
 }
 
 bool PutKFS::setChassisTarget(const chassis::Posture&                            target,
@@ -119,9 +140,12 @@ bool PutKFS::moveLiftAll(const float position)
 
 void PutKFS::put(const float x, const float y, const float z, const float yaw)
 {
+    osMutexAcquire(state_mutex_, osWaitForever);
+
     if (isRunning())
     {
         Diagnostics::StepAction::report(diagnosticContext(), Diagnostics::StepAction::Reason::Busy);
+        osMutexRelease(state_mutex_);
         return;
     }
 
@@ -129,6 +153,7 @@ void PutKFS::put(const float x, const float y, const float z, const float yaw)
     {
         Diagnostics::StepAction::report(diagnosticContext(),
                                         Diagnostics::StepAction::Reason::DependencyNotReady);
+        osMutexRelease(state_mutex_);
         return;
     }
 
@@ -141,15 +166,21 @@ void PutKFS::put(const float x, const float y, const float z, const float yaw)
     Chassis::ctrl->stop();
 
     const auto rel = currentRelativeToTarget();
-    if (!setChassisTarget(
-            targetRelativePosture({ Prepare1RelativePosture.x, rel.y, 0.0f })))
+    if (!setChassisTarget(targetRelativePosture({ Prepare1RelativePosture.x, rel.y, 0.0f })))
+    {
+        osMutexRelease(state_mutex_);
         return;
+    }
 
     if (!moveLiftAll(target_lift_pos_))
+    {
+        osMutexRelease(state_mutex_);
         return;
+    }
 
     state_ = State::S00_ToXGuard;
     osThreadFlagsSet(task_, FlagStart);
+    osMutexRelease(state_mutex_);
 }
 
 void PutKFS::update()
@@ -234,7 +265,14 @@ void PutKFS::update()
 
         while (isRunning())
         {
+            osMutexAcquire(state_mutex_, osWaitForever);
+            if (!isRunning())
+            {
+                osMutexRelease(state_mutex_);
+                break;
+            }
             update();
+            osMutexRelease(state_mutex_);
             osDelay(1);
         }
     }

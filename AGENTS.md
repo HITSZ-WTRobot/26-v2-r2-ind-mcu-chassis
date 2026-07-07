@@ -51,6 +51,7 @@ The real-time update flow is timer-driven and split by frequency:
 - Grip uses a local 500 Hz prescaler inside `TIM_Callback_1kHz_1()` for error updates.
 - `Protocol::ActionState::table` is refreshed by its own low-priority 100 Hz task in `UserCode/protocol/ActionState.*`, not from the timer ISR path.
 - `TIM_Callback_100Hz()` runs the slower profile updates for chassis and grip.
+- `KEY1` requests a runtime global soft reset through a dedicated task; the EXTI callback only posts a thread flag. The reset does not rerun startup self-check/calibration: it resets offline trajectory/action state machines to idle, re-enables EKF gyro/lidar intake if present, holds the wheel chassis, sends lift to `Position::Normal` with 2.0 m/s^2 acceleration, and sends Grip to Standby.
 
 The startup sequence in `Init()` is also part of the project contract:
 
@@ -71,6 +72,7 @@ The current hardware/software mapping in `UserCode/` is:
 
 - `UART1` (`huart1`) is the auxiliary controller host link; `UART2` (`huart2`) is the yaw gyro (`HWT101CT`); `UART3` (`huart3`) is the main upper-host link.
 - `Device::Switch::infrared_switch[0..3]` are the four red-infrared GPIO switch inputs, initialized in `UserCode/device.hpp`; their array order is the upper-host feedback order.
+- `KEY0` (`PE13`) and `KEY1` (`PE14`) are active-low double-edge EXTI inputs on `EXTI15_10_IRQn`. `KEY0` temporarily forces the Grip claw open while held, restoring the captured claw state on release. `KEY1` triggers the runtime global soft reset after system initialization is complete.
 - Wheel motors are DJI motors: front wheel pair on `hcan1` with `id1 = 1, 2`, rear wheel pair on `hcan2` with `id1 = 3, 4`.
 - Lift motors are also DJI motors, tracked as `Device::Motor::lift[4]`: front lift pair on `hcan1` with `id1 = 3, 4`, rear lift pair on `hcan2` with `id1 = 1, 2`.
 - Grip uses one DM motor on `hcan2`: arm is DM4310 in internal velocity mode with `id0 = 0x09` and fixed zero from `Grip::Config::Motor`.
