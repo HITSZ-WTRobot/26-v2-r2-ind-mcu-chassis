@@ -26,7 +26,7 @@ struct JointPose
 namespace Poses
 {
 /// 待机姿态：系统空闲时回到这里。
-constexpr JointPose Standby{ 75.0f };
+constexpr JointPose Standby{ 89.0f };
 /// 取矛启动时的第一预备姿态 unit deg
 constexpr JointPose PrepareGrab1{ 10.0f };
 /// 准备夹取姿态 2：夹爪张开，等待底盘进入最终目标。
