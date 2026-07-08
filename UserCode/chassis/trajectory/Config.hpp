@@ -15,6 +15,7 @@ namespace Config::TrajectoryOffline
 constexpr float kSpeedRatio1_3 = 0.7f;
 constexpr float kSpeedRatio4_5 = 0.7f;
 constexpr float kSpeedRatio6_7 = 0.7f;
+constexpr float kSpeedRatio8   = 0.7f;
 
 using ChassisSlaveOffline = chassis::controller::Slave<0, true>;
 

@@ -95,16 +95,23 @@ Upper-host protocol behavior is likewise feature-gated:
   Forward has relative yaw 0 and Backward has relative yaw 180.
 - R1 step commands: `0x35 StepUpR1` carries `StepTargetPos(x,y,yaw)` plus
   direction and derives its end pose / final lift height from local R1 config.
-  `0x36 StepUpR1Direct` carries `direction` plus reserved fields: `direction=0`
-  keeps the existing `Step::upR1_direct(Forward)` flow, while `direction=1`
-  starts the independent `Action::UpR1Switch` infrared-switch R1 flow without
-  direction remapping.
-- Offline trajectory: `0x18 StartOfflineTrajectory` carries `traj_id(1..7)`,
+  `0x36 StepUpR1Direct` carries `direction,type` plus reserved fields:
+  `type=0` keeps the existing up-R1 split (`direction=0` calls
+  `Step::upR1_direct(Forward)`, `direction=1` starts independent
+  `Action::UpR1Switch` without direction remapping), while `type=1` starts
+  `Step::downR1_direct(direction)` using the normal Step switch order. Down R1
+  first moves the lift to the down-step transition height, then probes slowly;
+  it marks the step position 0.33m ahead of the first front-switch event, sends
+  the front-auxiliary-wheel target `R{-(AbsAuxInnerWheelX + 3 * SafeDistance)}`,
+  sets the end pose 0.6m ahead of that step, then holds and re-enables
+  lidar/gyro after stabilization.
+- Offline trajectory: `0x18 StartOfflineTrajectory` carries `traj_id(1..8)`,
   `mirror(0=normal/1=mirror across X-axis)`, plus reserved fields. It requires
   the current pose to be within 5cm(x), 5cm(y), 5deg(yaw) of the trajectory
   start point. The trajectory points are compile-time static arrays generated at
-  500Hz by `planning/` for curves 1..3, `planning4/` for curves 4/5, and
-  `planning6/` for curves 6/7, then resampled to 100Hz at build time; the follower
+  500Hz by `planning/` for curves 1..3, `planning4/` for curves 4/5,
+  `planning6/` for curves 6/7, and `planning8/` for curve 8, then resampled to
+  100Hz at build time; the follower
   switches the chassis into Slave control mode until stopped.
   Current trajectory data (defined in `UserCode/chassis/trajectory/dists/`; current
   speed ratios are all `0.7`):
@@ -118,6 +125,7 @@ Upper-host protocol behavior is likewise feature-gated:
   | 5 | (7.90, 5.40, 0, 0.215) | (10.75, 2.00, -90, 0.440) | ~5.39s |
   | 6 | (11.45, 5.26, 0, 0.215) | (11.00, 2.975, 0, 0.215) | ~2.21s |
   | 7 | (11.45, 5.26, 0, 0.215) | (11.00, 2.275, 0, 0.215) | ~2.46s |
+  | 8 | (11.50, 5.60, -90, 0.215) | (10.75, 2.00, -90, 0.440) | ~2.83s |
 
   When trajectory points are regenerated, the protocol/docs files must be
   updated together.

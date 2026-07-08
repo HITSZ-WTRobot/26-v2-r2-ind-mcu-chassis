@@ -17,6 +17,7 @@
 #include "dists/trajectory_traj_5.hpp"
 #include "dists/trajectory_traj_6.hpp"
 #include "dists/trajectory_traj_7.hpp"
+#include "dists/trajectory_traj_8.hpp"
 namespace Config::TrajectoryOffline
 {
 
@@ -126,6 +127,20 @@ constexpr auto Points =
 
 constexpr float Duration = static_cast<float>(PointCount - 1) * dt;
 } // namespace traj7
+namespace traj8
+{
+
+constexpr size_t PointCount =
+        planning::trajectory::computeResampledCount(planning::trajectory::traj_8::kPointCount,
+                                                    kSpeedRatio8);
+
+constexpr auto Points =
+        planning::trajectory::resampleTrajectory<planning::trajectory::traj_8::kPointCount,
+                                                 PointCount>(planning::trajectory::traj_8::kPoints,
+                                                             kSpeedRatio8);
+
+constexpr float Duration = static_cast<float>(PointCount - 1) * dt;
+} // namespace traj8
 
 inline TrajectoryData trajectoryById(const int traj_id)
 {
@@ -145,13 +160,15 @@ inline TrajectoryData trajectoryById(const int traj_id)
         return { traj6::Points.data(), traj6::PointCount };
     case 7:
         return { traj7::Points.data(), traj7::PointCount };
+    case 8:
+        return { traj8::Points.data(), traj8::PointCount };
     default:
         return {};
     }
 }
 
 // 查看重采样后轨迹内存占用：
-//   arm-none-eabi-nm -S build/*.elf | grep -E "traj[1-7].*Points"
+//   arm-none-eabi-nm -S build/*.elf | grep -E "traj[1-8].*Points"
 // 或在 .map 文件中搜索 trajN::Points
 
 } // namespace Config::TrajectoryOffline

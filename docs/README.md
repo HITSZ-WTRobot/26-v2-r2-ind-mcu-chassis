@@ -165,7 +165,7 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
 `UserCode/chassis/trajectory/OfflineTrajectoryFollower.hpp` 实现了 4-DOF 离线轨迹跟随器，
 将编译期静态轨迹点通过 Slave 控制器回放。
 
-- 轨迹点为编译期静态数组，原始 500Hz 由 `planning/` 与 `planning4/` 子项目生成，下位机运行时降采样至 100Hz
+- 轨迹点为编译期静态数组，原始 500Hz 由 `planning/`、`planning4/`、`planning6/` 与 `planning8/` 子项目生成，下位机运行时降采样至 100Hz
 - 支持 X 轴镜像翻转（`mirror` 参数）
 - 仅在当前位置与轨迹起点误差 < 5cm(x), 5cm(y), 5deg(yaw) 时接受启动
 - 启动后底盘进入 Slave 模式；收到其他底盘命令或动作组命令时自动停止并恢复 Master 控制
@@ -181,6 +181,7 @@ Robocon 2026 `26-v2-r2` 独立升降麦克纳姆底盘下位机工程，运行�
 | `5` | (7.90, 5.40, 0°, 0.215m) | (10.75, 2.00, -90°, 0.440m) | ~5.39s |
 | `6` | (11.45, 5.26, 0°, 0.215m) | (11.00, 2.975, 0°, 0.215m) | ~2.21s |
 | `7` | (11.45, 5.26, 0°, 0.215m) | (11.00, 2.275, 0°, 0.215m) | ~2.46s |
+| `8` | (11.50, 5.60, -90°, 0.215m) | (10.75, 2.00, -90°, 0.440m) | ~2.83s |
 
 ### 6. Grip 夹取机构
 
@@ -246,11 +247,11 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 | `0x15` | `SetMasterChassisVelocity` | `EnablePcControl && EnableWheelChassis` 且 `ctrl` 已存在 | 设置底盘车体系速度指令 | `vx*2000`, `vy*2000`, `wz*100`, `reserve x3` |
 | `0x16` | `SetGripPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 大臂目标，可选控制夹爪 | `arm_pos*100`, `ignored`, `clawMode(0=保持/1=开/2=闭)`, `reserve x3` |
 | `0x17` | `SetGripPresetPose` | `EnablePcControl && EnableGrip` 且 grip 已 enable | 设置 Grip 到预设姿态 | `presetId(0=Standby/1=PrepareGrab/2=Grab/3=Docking)`, `reserve x5` |
-| `0x18` | `StartOfflineTrajectory` | `EnablePcControl && EnableWheelChassis` 且定位已就绪 | 启动离线轨迹跟随 | `traj_id(1..7)`, `mirror(0=normal/1=mirror)`, `reserve x4` |
+| `0x18` | `StartOfflineTrajectory` | `EnablePcControl && EnableWheelChassis` 且定位已就绪 | 启动离线轨迹跟随 | `traj_id(1..8)`, `mirror(0=normal/1=mirror)`, `reserve x4` |
 | `0x19` | `PutKFS` | `EnablePutKfsAction` | 独立底盘 / 升降放卷轴动作 | `x*2000`, `y*2000`, `z*2000`, `yaw*100`, `reserve x2` |
 | `0x21` | `LidarPosture` | `EnablePcLocalization` | 输入外部位姿观测；首个满足接入条件的包触发延迟定位初始化 | `x*2000`, `y*2000`, `yaw*100`, `lidarTimestamp(ms)` |
 | `0x35` | `StepUpR1` | `EnableStepAction` | 触发上 R1 台阶动作 | `stepTarget_x*2000`, `stepTarget_y*2000`, `stepTarget_yaw*100`, `direction(0=Fwd/1=Bwd)`, `reserve x2` |
-| `0x36` | `StepUpR1Direct` | `EnableStepAction` | 触发上 R1 台阶动作（直接版，使用当前位置） | `direction(0=Fwd/1=Bwd)`, `reserve x5` |
+| `0x36` | `StepUpR1Direct` | `EnableStepAction` | 触发 R1 direct/switch 动作；第二参数选择上/下 | `direction(0=Fwd/1=Bwd)`, `type(0=上R1/1=下R1)`, `reserve x4` |
 | `0x50..0x5F` | `StepPose` | `EnableStepAction` | 平面台阶动作组，cmd 低 4 位编码 type/dir/height/finalHeight | `stepTarget_x*2000`, `stepTarget_y*2000`, `stepTarget_yaw*100`, `end_x*2000`, `end_y*2000`, `end_yaw*100` |
 | `0x40` | `TakeSpear` | `EnableSpearGrabAction` | 取矛头动作组 | `target_x*2000`, `target_y*2000`, `target_yaw*100`, `end_x*2000`, `end_y*2000`, `end_yaw*100` |
 | `0x41` | `TakeSpearRetry` | `EnableSpearGrabAction` | 取矛 retry，保持合爪并复用取矛末尾状态机 | `target_x*2000`, `target_y*2000`, `target_yaw*100` 忽略，`end_x*2000`, `end_y*2000`, `end_yaw*100` |
@@ -290,8 +291,9 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
   - 数据区同时指定台阶边缘作业点 (`stepTarget`) 和动作终点 (`end`)
 
 - `StepUpR1` / `StepUpR1Direct`
-  - 终点由下位机内部配置常量 `UpR1EndRelativePos` 生成
-  - `StepUpR1Direct` 使用当前位姿作为台阶收腿点，无需上位机指定 `stepTarget`
+  - `StepUpR1` 的终点由下位机内部配置常量 `UpR1EndRelativePos` 生成
+  - `StepUpR1Direct` 的第二参数 `type=0` 保持原上 R1 流程不变：`direction=0` 使用当前位姿作为台阶收腿点，`direction=1` 走开关式 R1
+  - `StepUpR1Direct` 的 `type=1` 触发下 R1 direct：先让 lift 到下台阶过渡高度，再按 Step switch 顺序低速探边，首个前侧开关事件后动态生成 `stepTarget` 和 `end_pos`
 
 - `PutKFS`
   - 只执行独立底盘 / 升降放置流程，不联动 Grip 或吸盘
