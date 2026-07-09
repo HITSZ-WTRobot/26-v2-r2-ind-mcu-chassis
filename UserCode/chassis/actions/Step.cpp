@@ -866,7 +866,7 @@ void Step::update()
                 Chassis::loc_ekf->setGyroEnabled(false);
                 Chassis::loc_ekf->setLidarEnabled(false);
             }
-            if (!moveLift(front_, LiftMin, NoloadLimit))
+            if (!moveLift(front_, Position::StepTransitionUpFirst, NoloadLimit))
                 return;
             front_->setGrounding(false); // 离地
             if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)
@@ -918,7 +918,7 @@ void Step::update()
         // 前腿出去
         if (downFrontDeployTriggered())
         {
-            if (!moveLift(front_, stepDownTransition2Position(), NoloadLimit))
+            if (!moveLift(front_, stepDownTransition2Position(), StepDownLimit))
                 return;
             if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)
                 Chassis::ctrl->hold();
@@ -961,7 +961,7 @@ void Step::update()
         if (upRearRetractTriggered() &&
             (front_state_ == LiftState::Done || front_state_ == LiftState::Up6_WaitRestoreNormal))
         {
-            if (!moveLift(rear_, LiftMin, NoloadLimit))
+            if (!moveLift(rear_, Position::StepTransitionUpSecond, StepDownLimit))
                 return;
             rear_->setGrounding(false);
             if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)

@@ -35,7 +35,7 @@ constexpr float OuterAuxWheelToChassisMM = 193.0f;
 constexpr float MinWheelToChassisMM      = 192.5f;
 constexpr float InnerAuxWheelToChassisMM = 207.0f;
 
-constexpr float ReturnTripDifferenceMM = 7.0f; /// 测量估计的回程差
+constexpr float ReturnTripDifferenceMM = 2.0f; /// 测量估计的回程差
 
 /// 内侧辅助轮接地时离下限位距离
 constexpr float MinToLimitMM = InnerAuxWheelToChassisMM - MinWheelToChassisMM +
@@ -74,18 +74,21 @@ constexpr float chassisHeightVelToMotorDPS(const float dh)
 constexpr float MaxSpeed = 1.178; // unit: m/s
 // constexpr float MaxOnloadAccel = 2.0;   // unit: m/s^2， 对车先好一点
 constexpr float MaxOnloadAccel = 5.5; // unit: m/s^2
+constexpr float StepDownAccel  = 20;
 constexpr float MaxNoloadAccel = 100; // unit: m/s^2
 
 constexpr Limit OnloadLimit{ MaxSpeed, MaxOnloadAccel, MaxOnloadAccel * 50 };
 
 constexpr Limit NoloadLimit{ MaxSpeed, MaxNoloadAccel, MaxNoloadAccel * 50 };
 
+constexpr Limit StepDownLimit{ MaxSpeed, StepDownAccel, StepDownAccel * 50 };
+
 constexpr Limit DefaultLimit = OnloadLimit;
 
 constexpr float CalibrationSpeed = 0.05f; // 校准归零速度 m/s, 该速度无问题，无需增大
 constexpr float CalibrationRpm   = -CalibrationSpeed / GearRadius * 60.0f / (2.0f * M_PI);
 
-constexpr float    CalibrationMaxCurrent = 4000.0f; // 约 2 * 1.22 Nm
+constexpr float    CalibrationMaxCurrent = 6000.0f; // 约 2 * 1.22 Nm
 constexpr uint32_t CalibrationMinTicks   = 800;     // 堵转最小保持时间 (ms)
 constexpr float    CalibrationDeadAngle  = 0.1f;    // 堵转检测
 
@@ -102,17 +105,20 @@ namespace Position
 {
 using Lift::LiftMin;
 
-constexpr float Normal                 = 0.008f;    // 行进默认保持高度 unit m
-constexpr float StepTransitionUp       = 0.006f;    // 上台阶过程中的过渡高度 unit m
-constexpr float StepTransitionDown     = 0.000f;    // 下台阶过程中的过渡高度 unit m
-constexpr float StepTransition2Down200 = 0.196f;    // 下 200 台阶
-constexpr float StepTransition2Down400 = 0.396f;    // 比 400mm 台阶略高 unit m
-constexpr float StepUp200              = 0.205f;    // 比 200mm 台阶略高 unit m
-constexpr float StepUp400              = 0.405f;    // 比 400mm 台阶略高 unit m
-constexpr float StepFinalLow           = Normal;    // 0x50..0x5F 台阶动作结束低底盘高度 unit m
-constexpr float StepFinalHigh          = StepUp200; // 0x50..0x5F 台阶动作结束高底盘高度 unit m
-constexpr float UpR1                   = 0.407f;    // 比 R1 的台阶高，在最后阶段 unit m
-constexpr float UpR1EndHeight          = 0.173f;    // R1 动作结束后 lift 恢复高度 unit m
+constexpr float Normal                 = 0.008f; // 行进默认保持高度 unit m
+constexpr float StepTransitionUpFirst  = -0.012f;
+constexpr float StepTransitionUpSecond = -0.001f;
+constexpr float StepTransitionUp       = 0.006f; // 上台阶过程中的过渡高度 unit m
+constexpr float StepTransitionDown     = 0.003f; // 下台阶过程中的过渡高度 unit m
+constexpr float StepTransition2Down200 = 0.200f; // 下 200 台阶
+constexpr float StepTransition2Down400 = 0.400f; // 比 400mm 台阶略高 unit m
+constexpr float StepTransition2DownR1  = 0.418f; // 比 400mm 台阶略高 unit m
+constexpr float StepUp200              = 0.213f; // 比 200mm 台阶略高 unit m
+constexpr float StepUp400              = 0.413f; // 比 400mm 台阶略高 unit m
+constexpr float StepFinalLow           = Normal; // 0x50..0x5F 台阶动作结束低底盘高度 unit m
+constexpr float StepFinalHigh          = 0.205f; // 0x50..0x5F 台阶动作结束高底盘高度 unit m
+constexpr float UpR1                   = 0.421f; // 比 R1 的台阶高，在最后阶段 unit m
+constexpr float UpR1EndHeight          = 0.173f; // R1 动作结束后 lift 恢复高度 unit m
 } // namespace Position
 
 /// 上R1台阶终点相对于 stepTargetPos 的位姿偏移
@@ -206,6 +212,8 @@ constexpr float StepPrepareYThreshold = 0.5f * BlockInfo::BlockSize - HalfChassi
 constexpr float StepPrepareYawThreshold = 1.0f;           // 台阶动作预备阶段 yaw 允许误差 unit deg
 
 constexpr float StepPrepareDownYThreshold = 0.5f * BlockInfo::BlockSize - HalfChassisDiagonal;
+
+constexpr float DownR1Velocity = 0.30f; // 下 R1 探边低速移动速度 unit m/s
 } // namespace ChassisInfo
 
 /**
