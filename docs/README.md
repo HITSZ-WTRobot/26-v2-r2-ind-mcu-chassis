@@ -293,7 +293,7 @@ grip 与底盘 / 升降是解耦的，可以单独启用、单独校准、单独
 - `StepUpR1` / `StepUpR1Direct`
   - `StepUpR1` 的终点由下位机内部配置常量 `UpR1EndRelativePos` 生成
   - `StepUpR1Direct` 的第二参数 `type=0` 保持原上 R1 流程不变：`direction=0` 使用当前位姿作为台阶收腿点，`direction=1` 走开关式 R1
-  - `StepUpR1Direct` 的 `type=1` 触发下 R1 direct：先让 lift 到下台阶过渡高度，再按 Step switch 顺序低速探边，首个前侧开关事件后动态生成 `stepTarget` 和 `end_pos`
+  - `StepUpR1Direct` 的 `type=1` 触发独立 `DownR1Switch`：Forward 使用 `[0,1,2,3]`，Backward 镜像为 `[3,2,1,0]`；先降到下台阶过渡高度并探边，第一个开关后走 `{0.30 - AbsWheelInnerEdgeX,0,0}`，必要时追加 `0.20m`，posture 目标结束但开关仍未触发时低速补偿前移，第二/第四个开关分别放前后腿，最终走 `0.70m` 并在前进超过 `0.15m` 后恢复 `Position::Normal`
 
 - `PutKFS`
   - 只执行独立底盘 / 升降放置流程，不联动 Grip 或吸盘

@@ -5,6 +5,7 @@
  */
 #include "ActionState.hpp"
 
+#include "chassis/actions/DownR1Switch.hpp"
 #include "chassis/actions/PutKFS.hpp"
 #include "chassis/actions/Step.hpp"
 #include "chassis/actions/UpR1Switch.hpp"
@@ -39,11 +40,14 @@ StepStatus currentStepStatus()
 
     if constexpr (ProjectParts::EnableStepAction)
     {
-        auto& step         = Action::Step::inst();
-        auto& up_r1_switch = Action::UpR1Switch::inst();
+        auto& step           = Action::Step::inst();
+        auto& up_r1_switch   = Action::UpR1Switch::inst();
+        auto& down_r1_switch = Action::DownR1Switch::inst();
 
-        running  = running || step.isRunning() || up_r1_switch.isRunning();
-        finished = finished || step.isFinished() || up_r1_switch.isFinished();
+        running  = running || step.isRunning() || up_r1_switch.isRunning() ||
+                   down_r1_switch.isRunning();
+        finished = finished || step.isFinished() || up_r1_switch.isFinished() ||
+                   down_r1_switch.isFinished();
     }
 
     if constexpr (ProjectParts::EnablePutKfsAction)

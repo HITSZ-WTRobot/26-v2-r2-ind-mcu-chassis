@@ -3,7 +3,7 @@
 ## 2026-07
 
 ### 新增
-- **R1 下台阶动作**：复用 `0x36 StepUpR1Direct` 的第二参数 `type` 分流上/下 R1；`type=1` 调用下 R1 direct 流程，按 Step switch 顺序探边并动态生成 step/end 位姿。
+- **R1 下台阶动作**：复用 `0x36 StepUpR1Direct` 的第二参数 `type` 分流上/下 R1；`type=1` 调用独立 `DownR1Switch`，按镜像 switch 顺序探边、分段前移、依次放前后腿，并在最终前移后恢复 `Position::Normal`。
 
 ## 2026-06
 

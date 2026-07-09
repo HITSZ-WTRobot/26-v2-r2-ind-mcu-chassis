@@ -75,7 +75,7 @@ enum class PCCommand : uint8_t
     /// 启动离线轨迹跟随
     /// |  uint16  | uint16  | uint16  | uint16  | uint16  | uint16  |
     /// | traj_id  | mirror  | reserve | reserve | reserve | reserve |
-    /// @param traj_id: 1..7.
+    /// @param traj_id: 1..8.
     /// @param mirror: 0=normal, 1=mirrored across X-axis (y -> -y, yaw -> -yaw, dy -> -dy, dyaw ->
     /// -dyaw)
     /// @note 仅在当前位置与轨迹起点误差 < 5cm(x), 5cm(y), 5deg(yaw) 时接受。
@@ -100,11 +100,13 @@ enum class PCCommand : uint8_t
     ///                   1 Backward，车头朝后上台阶
     StepUpR1 = 0x35,
 
-    /// 上R1台阶（直接/开关版本）
+    /// R1台阶（直接/开关版本）
     /// |   uint16  | uint16  | uint16  | uint16  | uint16  | uint16  |
-    /// | direction | reserve | reserve | reserve | reserve | reserve |
-    /// @param direction: 0 Forward，调用 Step::upR1_direct
-    ///                   1 Backward，调用独立 UpR1Switch 开关动作
+    /// | direction |  type   | reserve | reserve | reserve | reserve |
+    /// @param direction: 0 Forward，1 Backward
+    /// @param type: 0 上R1，保持原有分流：Forward 调 Step::upR1_direct，
+    ///              Backward 调独立 UpR1Switch 开关动作
+    ///              1 下R1，调用独立 DownR1Switch 开关动作
     StepUpR1Direct = 0x36,
 
     /// `0x50..0x5F` 为平面台阶动作命令组，不在枚举中逐项展开，统一由命令分发层按位解析：

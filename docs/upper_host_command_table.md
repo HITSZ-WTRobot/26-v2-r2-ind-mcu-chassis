@@ -58,7 +58,7 @@
 | `0x19`       | `PutKFS`                              | `x(int16), y(int16), z(int16), yaw(int16), reserve(uint16), reserve(uint16)`                                  | 独立底盘 / 升降放卷轴动作。                                        |
 | `0x21`       | `LidarPosture`                        | `x(int16), y(int16), yaw(int16), lidarTimestamp(uint32)`                                                      | 上位机定位位姿输入。                                              |
 | `0x35`       | `StepUpR1`                            | `stepTarget_x(int16), stepTarget_y(int16), stepTarget_yaw(int16), direction(uint16), reserve(uint16) x2`     | 上 R1 台阶动作组，终点由下位机配置常量生成。                               |
-| `0x36`       | `StepUpR1Direct`                      | `direction(uint16), type(uint16), reserve(uint16) x4`                                                         | R1 台阶动作组；`type=0` 保持原上 R1 分流，`type=1` 走下 R1 direct。             |
+| `0x36`       | `StepUpR1Direct`                      | `direction(uint16), type(uint16), reserve(uint16) x4`                                                         | R1 台阶动作组；`type=0` 保持原上 R1 分流，`type=1` 走独立下 R1 switch 动作。     |
 | `0x50..0x5F` | `StepPose`                            | `stepTarget_x(int16), stepTarget_y(int16), stepTarget_yaw(int16), end_x(int16), end_y(int16), end_yaw(int16)` | 平面台阶动作组，cmd 低 4 位编码动作类型、方向、台阶高度和最终 lift 目标高度。            |
 | `0x40`       | `TakeSpear`                           | `target_x(int16), target_y(int16), target_yaw(int16), end_x(int16), end_y(int16), end_yaw(int16)`             | 直接指定待取矛头位姿和结束位姿。                                        |
 | `0x41`       | `TakeSpearRetry`                      | `target_x(int16), target_y(int16), target_yaw(int16), end_x(int16), end_y(int16), end_yaw(int16)`             | 取矛 retry，保持合爪并复用取矛末尾状态机；前三个 target 参数忽略。                 |
@@ -263,11 +263,15 @@
 - `direction=0`：调用 `Step::upR1_direct(Forward)`，使用当前位置作为台阶收腿点（等价于将 `stepTarget` 设为当前位姿）。
 - `direction=1`：调用独立 `Action::UpR1Switch`，按红外开关原始顺序 `[3] -> [2] -> [1] -> [0]` 触发 R1 主动推进流程，不做方向映射。
 
-`type=1` 触发下 R1 direct：
+`type=1` 触发独立下 R1 switch 动作：
 
-- `direction=0/1`：调用 `Step::downR1_direct(direction)`，switch 顺序与普通 `Step` 一致，`Forward` 使用 `[0,1,2,3]`，`Backward` 使用 `[3,2,1,0]`。
-- 动作启动后先让前后 lift 到下台阶过渡高度，再沿行进方向低速移动；第一个 Step 顺序前侧开关事件发生后，前轮标记为离地，并将台阶位姿标注为触发位姿前方 `0.33m`，随后发送前辅助轮目标点 `R{-(AbsAuxInnerWheelX + 3 * SafeDistance),0,dirYaw}`。
-- 下 R1 的 `end_pos` 由下位机生成，为该动态台阶位姿前方 `0.6m`；动作稳定后底盘 `hold`，并重新开启 lidar / gyro 接入。
+- `direction=0` 使用 Forward 顺序 `[0,1,2,3]`；`direction=1` 镜像为 `[3,2,1,0]`，并对调逻辑前后 lift。
+- 所有开关事件均使用 `!isTriggered()` 判定。
+- 动作启动后先让前后 lift 到 `Position::StepTransitionDown`，再沿动作方向低速探边。
+- 第一个顺序开关触发后底盘 `hold`，发送车体系目标 `{0.30 - AbsWheelInnerEdgeX, 0, 0}` 并等待第二个顺序开关；若该目标完成时第二个顺序开关仍未触发，再追加 `{0.20, 0, 0}`；若追加目标仍完成但第二个顺序开关仍未触发，则以 `DownR1Velocity` 继续低速前移补偿。
+- 第二个顺序开关触发后 `hold` 并放前腿；前腿到位后发送 `{AbsWheelInnerEdgeX + AbsAuxOuterWheelX - AuxWheelRadius, 0, 0}`；若该目标完成时第四个顺序开关仍未触发，则以 `DownR1Velocity` 继续低速前移补偿。
+- 第四个顺序开关触发后 `hold` 并放后腿；后腿到位后发送 `{0.70, 0, 0}`，移动超过 `0.15m` 后前后 lift 恢复 `Position::Normal`。
+- 动作正常结束后底盘 `hold`，并重新开启 lidar / gyro 接入。
 
 | 字段         | 类型       | 说明                          |
 |------------|----------|-----------------------------|

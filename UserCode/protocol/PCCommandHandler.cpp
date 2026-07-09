@@ -9,6 +9,7 @@
 #include "PCFeedback.hpp"
 #include "RingBuffer.hpp"
 #include "chassis/Config.hpp"
+#include "chassis/actions/DownR1Switch.hpp"
 #include "chassis/actions/PutKFS.hpp"
 #include "chassis/actions/Step.hpp"
 #include "chassis/actions/UpR1Switch.hpp"
@@ -178,11 +179,11 @@ void handleCommand(const Frame& frame)
             const float                  chassis_height = to_pos(read_i16(&data[0]));
             const Chassis::Config::Limit limit{
                 .max_spd  = read_positive_or_default(&data[2],
-                                                    1000.0f,
-                                                    Chassis::Config::Lift::OnloadLimit.max_spd),
+                                                     1000.0f,
+                                                     Chassis::Config::Lift::OnloadLimit.max_spd),
                 .max_acc  = read_positive_or_default(&data[4],
-                                                    100.0f,
-                                                    Chassis::Config::Lift::OnloadLimit.max_acc),
+                                                     100.0f,
+                                                     Chassis::Config::Lift::OnloadLimit.max_acc),
                 .max_jerk = read_positive_or_default(&data[6],
                                                      1.0f,
                                                      Chassis::Config::Lift::OnloadLimit.max_jerk),
@@ -237,7 +238,8 @@ void handleCommand(const Frame& frame)
         if constexpr (!ProjectParts::EnablePutKfsAction)
             break;
 
-        if (Action::Step::inst().isRunning() || Action::UpR1Switch::inst().isRunning())
+        if (Action::Step::inst().isRunning() || Action::UpR1Switch::inst().isRunning() ||
+            Action::DownR1Switch::inst().isRunning())
         {
             reportStepBusy();
             break;
@@ -421,7 +423,7 @@ void handleCommand(const Frame& frame)
             break;
 
         if (Action::Step::inst().isRunning() || Action::UpR1Switch::inst().isRunning() ||
-            Action::PutKFS::inst().isRunning())
+            Action::DownR1Switch::inst().isRunning() || Action::PutKFS::inst().isRunning())
         {
             reportStepBusy();
             break;
@@ -437,30 +439,39 @@ void handleCommand(const Frame& frame)
         if constexpr (!ProjectParts::EnableStepAction)
             break;
 
-        const uint16_t dir = read_u16(&data[0]);
+        const uint16_t dir  = read_u16(&data[0]);
+        const uint16_t type = read_u16(&data[2]);
+
+        Action::Step::Direction direction;
         if (dir == 0)
-        {
-            if (Action::Step::inst().isRunning() || Action::UpR1Switch::inst().isRunning() ||
-                Action::PutKFS::inst().isRunning())
-            {
-                reportStepBusy();
-                break;
-            }
-
-            ensureMasterControl();
-            Action::Step::inst().upR1_direct(Action::Step::Direction::Forward);
-        }
+            direction = Action::Step::Direction::Forward;
         else if (dir == 1)
-        {
-            if (Action::Step::inst().isRunning() || Action::UpR1Switch::inst().isRunning() ||
-                Action::PutKFS::inst().isRunning())
-            {
-                reportStepBusy();
-                break;
-            }
+            direction = Action::Step::Direction::Backward;
+        else
+            break;
 
-            ensureMasterControl();
-            Action::UpR1Switch::inst().start();
+        if (type > 1)
+            break;
+
+        if (Action::Step::inst().isRunning() || Action::UpR1Switch::inst().isRunning() ||
+            Action::DownR1Switch::inst().isRunning() || Action::PutKFS::inst().isRunning())
+        {
+            reportStepBusy();
+            break;
+        }
+
+        ensureMasterControl();
+
+        if (type == 0)
+        {
+            if (direction == Action::Step::Direction::Forward)
+                Action::Step::inst().upR1_direct(Action::Step::Direction::Forward);
+            else
+                Action::UpR1Switch::inst().start();
+        }
+        else if (type == 1)
+        {
+            Action::DownR1Switch::inst().start(direction);
         }
         break;
     }
@@ -537,11 +548,11 @@ void handleCommand(const Frame& frame)
 
         const bool type_down = (cmd & 0x08U) != 0U;
 
-        const Action::Step::Direction   direction = (cmd & 0x04U) == 0U
-                                                            ? Action::Step::Direction::Forward
-                                                            : Action::Step::Direction::Backward;
-        const Action::Step::Height      height = (cmd & 0x02U) == 0U ? Action::Step::Height::Step200
-                                                                     : Action::Step::Height::Step400;
+        const Action::Step::Direction direction = (cmd & 0x04U) == 0U
+                                                          ? Action::Step::Direction::Forward
+                                                          : Action::Step::Direction::Backward;
+        const Action::Step::Height    height = (cmd & 0x02U) == 0U ? Action::Step::Height::Step200
+                                                                   : Action::Step::Height::Step400;
         const Action::Step::FinalHeight final_height = (cmd & 0x01U) == 0U
                                                                ? Action::Step::FinalHeight::Low
                                                                : Action::Step::FinalHeight::High;
@@ -549,7 +560,8 @@ void handleCommand(const Frame& frame)
         const chassis::Posture step_target = read_posture(0);
         const chassis::Posture end         = read_posture(6);
 
-        if (Action::UpR1Switch::inst().isRunning() || Action::PutKFS::inst().isRunning())
+        if (Action::UpR1Switch::inst().isRunning() || Action::DownR1Switch::inst().isRunning() ||
+            Action::PutKFS::inst().isRunning())
         {
             reportStepBusy();
             break;

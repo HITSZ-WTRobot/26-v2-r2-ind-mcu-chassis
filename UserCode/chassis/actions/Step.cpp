@@ -412,6 +412,7 @@ void Step::upR1(const chassis::Posture& stepTargetPos, const Direction dir)
     prepare(stepTargetPos, endPos, dir);
     final_height_ = FinalHeight::R1;
     height_       = Height::R1;
+    type_         = Type::Up;
 
     chassis_state_ = ChassisState::Up0_PrepareYaw;
     front_state_   = LiftState::Up1_Lifting;
@@ -476,6 +477,7 @@ void Step::upR1_direct(const Direction dir)
     prepare(stepTargetPos, endPos, dir);
     final_height_ = FinalHeight::R1;
     height_       = Height::R1;
+    type_         = Type::Up;
 
     if (Chassis::loc_ekf != nullptr)
     {

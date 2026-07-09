@@ -99,12 +99,21 @@ Upper-host protocol behavior is likewise feature-gated:
   `type=0` keeps the existing up-R1 split (`direction=0` calls
   `Step::upR1_direct(Forward)`, `direction=1` starts independent
   `Action::UpR1Switch` without direction remapping), while `type=1` starts
-  `Step::downR1_direct(direction)` using the normal Step switch order. Down R1
-  first moves the lift to the down-step transition height, then probes slowly;
-  it marks the step position 0.33m ahead of the first front-switch event, sends
-  the front-auxiliary-wheel target `R{-(AbsAuxInnerWheelX + 3 * SafeDistance)}`,
-  sets the end pose 0.6m ahead of that step, then holds and re-enables
-  lidar/gyro after stabilization.
+  independent `Action::DownR1Switch`. DownR1Switch mirrors Backward from the
+  Forward sequence: Forward uses switch order `[0,1,2,3]`, Backward uses
+  `[3,2,1,0]`, and all switch events use `!isTriggered()`. It first lowers the
+  lift to `Position::StepTransitionDown`, probes slowly, then after the first
+  switch sends body target `{0.30 - AbsWheelInnerEdgeX, 0, 0}` while waiting for
+  the second switch. If that target finishes before the second switch, it adds a
+  `0.20m` body-forward move; if that supplemental move also finishes before the
+  switch, it continues forward with `DownR1Velocity` until the switch triggers.
+  The second switch holds and deploys the front leg, then sends
+  `{AbsWheelInnerEdgeX + AbsAuxOuterWheelX - AuxWheelRadius, 0, 0}`; if that
+  target finishes before the fourth switch, it also continues forward with
+  `DownR1Velocity`. The fourth switch holds and deploys the rear leg, then sends
+  `{0.70, 0, 0}`.
+  After the final move has advanced more than `0.15m`, both lifts restore to
+  `Position::Normal`.
 - Offline trajectory: `0x18 StartOfflineTrajectory` carries `traj_id(1..8)`,
   `mirror(0=normal/1=mirror across X-axis)`, plus reserved fields. It requires
   the current pose to be within 5cm(x), 5cm(y), 5deg(yaw) of the trajectory

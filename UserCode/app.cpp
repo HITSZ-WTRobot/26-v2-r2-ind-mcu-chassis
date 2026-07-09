@@ -5,6 +5,7 @@
  */
 #include "can.h"
 #include "chassis/chassis.hpp"
+#include "chassis/actions/DownR1Switch.hpp"
 #include "chassis/actions/PutKFS.hpp"
 #include "chassis/actions/Step.hpp"
 #include "chassis/actions/UpR1Switch.hpp"
@@ -94,6 +95,7 @@ void resetAllActions()
     {
         Action::Step::inst().reset();
         Action::UpR1Switch::inst().reset();
+        Action::DownR1Switch::inst().reset();
     }
 
     if constexpr (ProjectParts::EnablePutKfsAction)
@@ -333,6 +335,7 @@ extern "C" void Init(void* argument)
     {
         (void)Action::Step::inst();
         (void)Action::UpR1Switch::inst();
+        (void)Action::DownR1Switch::inst();
     }
 
     if constexpr (ProjectParts::EnablePutKfsAction)
