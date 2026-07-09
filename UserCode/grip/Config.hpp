@@ -75,7 +75,7 @@ constexpr float 小机械臂ZMM    = 81.5f;
 constexpr float 取矛Y绝对值MM = 小机械臂臂长MM + -小机械臂XMM;
 constexpr float 取矛Y绝对值   = 取矛Y绝对值MM * 1e-3f;
 
-constexpr float LiftExecuteChassisHeightMM = 矛头架高度MM + 夹爪厚度MM / 2 - 小机械臂ZMM + 6;
+constexpr float LiftExecuteChassisHeightMM = 矛头架高度MM + 夹爪厚度MM / 2 - 小机械臂ZMM + 2;
 
 constexpr float LiftExecute = Chassis::Config::Lift::chassisHeightToLiftPosition(
         LiftExecuteChassisHeightMM * 1e-3f);
