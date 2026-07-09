@@ -74,7 +74,7 @@ constexpr Rect kFreeCertAboveObstacle1{ "above_obstacle1_clear", 9.50, 12.00, 3.
 constexpr Rect kFreeCertLeftOfObstacles{ "left_of_obstacles_clear", 9.50, 11.65, 0.20, 4.50 };
 
 const std::vector<Corridor> kBaseCorridors{
-    { "start_descend", 11.35, 11.45, 4.10, 5.26, -8.0, 8.0, kFreeCertRightOfZone2 },
+    { "start_descend", 11.35, 11.45, 4.10, 5.36, -8.0, 8.0, kFreeCertRightOfZone2 },
     { "upper_shift", 10.95, 11.45, 3.57, 4.10, -8.0, 8.0, kFreeCertAboveObstacle1 },
     { "mid_descend", 10.95, 11.14, 2.90, 3.62, -8.0, 8.0, kFreeCertLeftOfObstacles },
     { "lower_descend", 10.95, 11.14, 2.20, 3.62, -8.0, 8.0, kFreeCertLeftOfObstacles },
