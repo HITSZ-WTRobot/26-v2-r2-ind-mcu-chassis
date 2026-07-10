@@ -116,7 +116,7 @@ constexpr velocity_profile::SCurveProfile::Config ArmCfg{
     .max_jerk = 1080.0f * 50.0f,
 };
 
-constexpr PD::Config ArmPDCfg{ .Kp = 70, .Kd = 1300, .abs_output_max = 60 };
+constexpr PD::Config ArmPDCfg{ .Kp = 10, .Kd = 50, .abs_output_max = 60 };
 
 } // namespace Trajectory
 
