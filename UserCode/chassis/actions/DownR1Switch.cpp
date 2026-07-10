@@ -6,6 +6,7 @@
 #include "DownR1Switch.hpp"
 
 #include "device.hpp"
+#include "protocol/PCProtocol.hpp"
 
 namespace Action
 {
@@ -158,6 +159,11 @@ void DownR1Switch::restoreLocIntake()
 {
     if (Chassis::loc_ekf != nullptr)
     {
+        chassis::Posture posture{};
+        uint32_t         timestamp{};
+        if (Protocol::latestLidarPosture(posture, timestamp))
+            (void)Chassis::resetLocEkf(posture);
+
         Chassis::loc_ekf->setLidarEnabled(true);
         Chassis::loc_ekf->setGyroEnabled(true);
     }

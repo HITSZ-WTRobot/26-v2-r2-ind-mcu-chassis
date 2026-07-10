@@ -34,6 +34,7 @@ struct Debug
         uint32_t         last_received_posture_timestamp{};
         uint32_t         last_received_timestamp{};
         int32_t          last_received_delay{};
+        bool             has_received_posture{ false };
     } lidar;
 } debug_{};
 
@@ -381,6 +382,7 @@ void handleCommand(const Frame& frame)
 
         debug_.lidar.last_received_posture_timestamp = lidar_self_time;
         debug_.lidar.last_received_timestamp         = HAL_GetTick();
+        debug_.lidar.has_received_posture            = true;
 
         debug_.lidar.last_received_delay = static_cast<int32_t>(
                                                    debug_.lidar.last_received_timestamp) -
@@ -614,6 +616,23 @@ bool isPcLocalizationConnected()
 bool isUpperHostIdentified()
 {
     return !ProjectParts::NeedUpperHostIdentifyInit || System::Init::upperHostIdentified;
+}
+
+bool latestLidarPosture(chassis::Posture& posture, uint32_t& timestamp)
+{
+    if constexpr (!ProjectParts::EnablePcLocalization)
+    {
+        (void)posture;
+        (void)timestamp;
+        return false;
+    }
+
+    if (!debug_.lidar.has_received_posture || !isPcLocalizationConnected())
+        return false;
+
+    posture   = debug_.lidar.last_received_posture;
+    timestamp = debug_.lidar.last_received_posture_timestamp;
+    return true;
 }
 
 namespace CommandHandler

@@ -163,6 +163,21 @@ void updateLidar(const chassis::Posture& posture, const uint32_t ticks)
         loc_ekf->updateLidar(posture, ticks);
 }
 
+bool resetLocEkf(const chassis::Posture& init_posture)
+{
+    if constexpr (!ProjectParts::EnableEkfLocalization)
+        return false;
+
+    if (loc_ekf == nullptr || Device::Sensor::gyro_yaw == nullptr ||
+        !Device::Sensor::gyro_yaw->isConnected())
+    {
+        return false;
+    }
+
+    loc_ekf->resetState(make_loc_ekf_config(init_posture));
+    return true;
+}
+
 void enable()
 {
     // 没有四轮底盘时，不存在底盘控制器使能动作。

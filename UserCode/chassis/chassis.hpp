@@ -41,6 +41,7 @@ void initLocCtrl(const chassis::Posture& init_posture);
 void initStandaloneLocCtrl();
 
 void updateLidar(const chassis::Posture& posture, uint32_t ticks);
+bool resetLocEkf(const chassis::Posture& init_posture);
 
 void enable();
 

@@ -6,6 +6,7 @@
 #pragma once
 
 #include "PCCommandDef.hpp"
+#include "IChassisDef.hpp"
 #include "RingBuffer.hpp"
 #include "UartRxSync.hpp"
 #include "cmsis_os2.h"
@@ -106,6 +107,7 @@ inline PCProtocol* pc_rx{};
 
 bool isPcLocalizationConnected();
 bool isUpperHostIdentified();
+bool latestLidarPosture(chassis::Posture& posture, uint32_t& timestamp);
 
 void init();
 
