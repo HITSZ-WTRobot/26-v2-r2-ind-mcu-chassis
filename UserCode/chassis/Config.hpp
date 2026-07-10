@@ -106,7 +106,7 @@ namespace Position
 using Lift::LiftMin;
 
 constexpr float Normal                 = 0.008f; // 行进默认保持高度 unit m
-constexpr float StepTransitionUpFirst  = -0.012f;
+constexpr float StepTransitionUpFirst  = -0.010f;
 constexpr float StepTransitionUpSecond = -0.001f;
 constexpr float StepTransitionUp       = 0.006f; // 上台阶过程中的过渡高度 unit m
 constexpr float StepTransitionDown     = 0.003f; // 下台阶过程中的过渡高度 unit m
