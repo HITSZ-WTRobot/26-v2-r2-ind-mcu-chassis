@@ -30,13 +30,15 @@ BRANCHES: tuple[BranchSpec, ...] = (
         zone2_yaw_deg=0.0,
         phases=(
             PhaseSpec("zone4_approach", 30),
-            PhaseSpec("zone2_top0", 42),
+            PhaseSpec("zone2_top0", 28),
+            PhaseSpec("zone2_z3_boundary", 18),
             PhaseSpec("right_descend", 32),
             PhaseSpec("mid_left", 4),
             PhaseSpec("finish", 32),
         ),
         anchors={
             "zone2_entry": (8.50, 5.40, 0.0, 0.3),
+            "boundary_entry": (10.35, 5.40, 0.0, 0.3),
             "right_clear": (11.30, 5.40, 0.0, 0.3),
         },
     ),
@@ -46,7 +48,8 @@ BRANCHES: tuple[BranchSpec, ...] = (
         zone2_yaw_deg=0.0,
         phases=(
             PhaseSpec("zone4_approach", 30),
-            PhaseSpec("zone2_top0", 42),
+            PhaseSpec("zone2_top0", 28),
+            PhaseSpec("zone2_z3_boundary", 18),
             PhaseSpec("right_down0", 22),
             PhaseSpec("mid_no_obs2", 18),
             PhaseSpec("lower_left_down", 38),
@@ -54,6 +57,7 @@ BRANCHES: tuple[BranchSpec, ...] = (
         ),
         anchors={
             "zone2_entry": (8.50, 5.40, 0.0, 0.3),
+            "boundary_entry": (10.35, 5.40, 0.0, 0.3),
             "right_clear": (11.36, 5.40, 0.0, 0.3),
         },
     ),
@@ -125,6 +129,10 @@ def certify_start_corridors(start_idx: int, branch: BranchSpec | None = None) ->
                 yaw_max_deg=yaw_max,
                 certificate=_transition_certificate(from_corridor.certificate, to_corridor.certificate),
                 requires_h_03=from_corridor.requires_h_03 or to_corridor.requires_h_03,
+                limits_zone2_zone3_boundary_speed=(
+                    from_corridor.limits_zone2_zone3_boundary_speed
+                    or to_corridor.limits_zone2_zone3_boundary_speed
+                ),
             )
             x_low, x_high, y_low, y_high = footprint_aabb_over_corridor(transition)
             cert = transition.certificate
@@ -173,5 +181,6 @@ def _corridors_for_start(start_idx: int) -> dict[str, object]:
         yaw_max_deg=base.yaw_max_deg,
         certificate=base.certificate,
         requires_h_03=base.requires_h_03,
+        limits_zone2_zone3_boundary_speed=base.limits_zone2_zone3_boundary_speed,
     )
     return corridors

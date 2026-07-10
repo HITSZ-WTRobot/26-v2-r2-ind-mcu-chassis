@@ -21,12 +21,13 @@ namespace planning
 namespace
 {
 
-constexpr double kDegToRad                = M_PI / 180.0;
-constexpr double kRadToDeg                = 180.0 / M_PI;
-constexpr int    kWheelConstraintSubsteps = 8;
-constexpr double kWheelAccelConstraintLimit = MAX_WHEEL_ACCEL - 0.5;
-constexpr double kLateYawPenaltyWeight = 2e-4;
-constexpr double kLateYawPenaltySigmaY = 0.75;
+constexpr double kDegToRad                    = M_PI / 180.0;
+constexpr double kRadToDeg                    = 180.0 / M_PI;
+constexpr int    kWheelConstraintSubsteps     = 8;
+constexpr double kWheelAccelConstraintLimit   = MAX_WHEEL_ACCEL - 0.5;
+constexpr double kLateYawPenaltyWeight        = 2e-4;
+constexpr double kLateYawPenaltySigmaY        = 0.75;
+constexpr double kBoundarySpeedDurationMargin = 1.15;
 
 struct Rect
 {
@@ -48,6 +49,7 @@ struct Corridor
     double      yaw_max_deg;
     Rect        certificate;
     bool        requires_h_03;
+    bool        limits_zone2_zone3_boundary_speed;
 };
 
 struct PhaseSpec
@@ -83,39 +85,62 @@ constexpr Rect kFreeCertMidClear{ "zone3_mid_clear", 9.50, 11.65, 2.70, 4.47 };
 constexpr Rect kFreeCertLowLeft{ "zone3_low_left_clear", 9.50, 11.65, 0.20, 4.47 };
 
 const std::vector<Corridor> kBaseCorridors{
-    { "zone4_approach", 7.90, 8.50, 5.35, 5.45, 0.0, 0.0, kFreeCertLeftTop, false },
-    { "zone2_top0", 8.50, 11.43, 5.35, 5.45, 0.0, 0.0, kFreeCertZone2Top, true },
-    { "right_descend", 11.24, 11.55, 3.90, 5.45, 0.0, 0.0, kFreeCertRightUpper, true },
-    { "mid_left", 10.95, 11.30, 3.90, 3.95, 0.0, 0.0, kFreeCertUpperMid, false },
-    { "finish", 10.95, 11.20, 3.227, 3.95, 0.0, 0.0, kFreeCertMidClear, false },
-    { "right_down0", 11.34, 11.43, 3.235, 5.45, -90.0, 0.0, kFreeCertRightNoObs2, false },
-    { "mid_no_obs2", 10.75, 11.43, 3.235, 3.90, -90.0, 0.0, kFreeCertMidNoObs2, false },
-    { "lower_left_down", 10.55, 11.10, 2.36, 3.90, -90.0, 0.0, kFreeCertLowLeft, false },
-    { "lower_finish", 10.45, 11.10, 2.00, 2.70, -90.0, 0.0, kFreeCertLowLeft, false },
+    { "zone4_approach", 7.90, 8.50, 5.35, 5.45, 0.0, 0.0, kFreeCertLeftTop, false, false },
+    { "zone2_top0",
+      8.50,
+      ZONE2_ZONE3_BOUNDARY_CORRIDOR_X_MIN,
+      5.35,
+      5.45,
+      0.0,
+      0.0,
+      kFreeCertZone2Top,
+      true,
+      false },
+    { "zone2_z3_boundary",
+      ZONE2_ZONE3_BOUNDARY_CORRIDOR_X_MIN,
+      ZONE2_ZONE3_BOUNDARY_CORRIDOR_X_MAX,
+      5.35,
+      5.45,
+      0.0,
+      0.0,
+      kFreeCertZone2Top,
+      true,
+      true },
+    { "right_descend", 11.24, 11.55, 3.90, 5.45, 0.0, 0.0, kFreeCertRightUpper, true, false },
+    { "mid_left", 10.95, 11.30, 3.90, 3.95, 0.0, 0.0, kFreeCertUpperMid, false, false },
+    { "finish", 10.95, 11.20, 3.227, 3.95, 0.0, 0.0, kFreeCertMidClear, false, false },
+    { "right_down0", 11.34, 11.43, 3.235, 5.45, -90.0, 0.0, kFreeCertRightNoObs2, false, false },
+    { "mid_no_obs2", 10.75, 11.43, 3.235, 3.90, -90.0, 0.0, kFreeCertMidNoObs2, false, false },
+    { "lower_left_down", 10.55, 11.10, 2.36, 3.90, -90.0, 0.0, kFreeCertLowLeft, false, false },
+    { "lower_finish", 10.45, 11.10, 2.00, 2.70, -90.0, 0.0, kFreeCertLowLeft, false, false },
 };
 
 const std::vector<BranchSpec> kBranches{
     { "z2yaw0_finish",
       0.0,
       { { "zone4_approach", 30 },
-        { "zone2_top0", 42 },
+        { "zone2_top0", 28 },
+        { "zone2_z3_boundary", 18 },
         { "right_descend", 32 },
         { "mid_left", 4 },
         { "finish", 32 } },
       {
               { "zone2_entry", 8.50, 5.40, 0.0, 0.3 },
+              { "boundary_entry", 10.35, 5.40, 0.0, 0.3 },
               { "right_clear", 11.30, 5.40, 0.0, 0.3 },
       } },
     { "z2yaw0_lower_finish",
       0.0,
       { { "zone4_approach", 30 },
-        { "zone2_top0", 42 },
+        { "zone2_top0", 28 },
+        { "zone2_z3_boundary", 18 },
         { "right_down0", 22 },
         { "mid_no_obs2", 18 },
         { "lower_left_down", 38 },
         { "lower_finish", 28 } },
       {
               { "zone2_entry", 8.50, 5.40, 0.0, 0.3 },
+              { "boundary_entry", 10.35, 5.40, 0.0, 0.3 },
               { "right_clear", 11.36, 5.40, 0.0, 0.3 },
       } },
 };
@@ -484,6 +509,24 @@ std::vector<double> estimate_phase_durations(const std::vector<NodeGuess>& nodes
                 max_time = std::max(max_time, 2.0 * std::sqrt(span / a_max) * 2.2);
         }
         durations.push_back(std::min(max_time, 18.0));
+
+        const auto& corridor = base_corridor(phase.corridor_name);
+        if (corridor.limits_zone2_zone3_boundary_speed)
+        {
+            double planar_length = 0.0;
+            for (int i = start; i < end; ++i)
+            {
+                const auto& a = nodes[i];
+                const auto& b = nodes[i + 1];
+                planar_length += std::hypot(b.x - a.x, b.y - a.y);
+            }
+            if (planar_length > 0.0)
+            {
+                durations.back() = std::max(durations.back(),
+                                            planar_length / ZONE2_ZONE3_BOUNDARY_SPEED_LIMIT *
+                                                    kBoundarySpeedDurationMargin);
+            }
+        }
         start = end;
     }
     return durations;
@@ -653,6 +696,11 @@ BranchSolveResult solve_branch(int trajectory_idx, const BranchSpec& branch, dou
         }
         else
             opti.subject_to(opti.bounded(H_MIN, X(3, k), H_MAX));
+        if (corridor.limits_zone2_zone3_boundary_speed)
+        {
+            opti.subject_to(V(0, k) * V(0, k) + V(1, k) * V(1, k) <=
+                            ZONE2_ZONE3_BOUNDARY_SPEED_LIMIT * ZONE2_ZONE3_BOUNDARY_SPEED_LIMIT);
+        }
     }
 
     int boundary_node = 0;
@@ -663,7 +711,7 @@ BranchSolveResult solve_branch(int trajectory_idx, const BranchSpec& branch, dou
         const auto& to   = corridor_by_name(corridors, branch.phases[phase_i + 1].corridor_name);
         if (!from.requires_h_03 && !to.requires_h_03)
             continue;
-        const auto  intersection = corridor_intersection(from, to);
+        const auto intersection = corridor_intersection(from, to);
         for (int node : { boundary_node })
         {
             opti.subject_to(opti.bounded(intersection.x_min, X(0, node), intersection.x_max));
@@ -693,8 +741,13 @@ BranchSolveResult solve_branch(int trajectory_idx, const BranchSpec& branch, dou
 
     for (int k = 0; k < intervals; ++k)
     {
-        int phase_idx = phase_indices[k];
-        MX  dt        = DT_PHASE(phase_idx) / branch.phases[phase_idx].nodes;
+        int         phase_idx          = phase_indices[k];
+        MX          dt                 = DT_PHASE(phase_idx) / branch.phases[phase_idx].nodes;
+        const auto& phase_corridor     = corridor_by_name(corridors,
+                                                          branch.phases[phase_idx].corridor_name);
+        const auto& next_node_corridor = corridor_by_name(corridors, phase_names[k + 1]);
+        const bool  speed_limited_interval = phase_corridor.limits_zone2_zone3_boundary_speed ||
+                                             next_node_corridor.limits_zone2_zone3_boundary_speed;
         opti.subject_to(X(Slice(), k + 1) ==
                         X(Slice(), k) + V(Slice(), k) * dt + 0.5 * A(Slice(), k) * dt * dt);
         opti.subject_to(V(Slice(), k + 1) == V(Slice(), k) + A(Slice(), k) * dt);
@@ -709,7 +762,13 @@ BranchSolveResult solve_branch(int trajectory_idx, const BranchSpec& branch, dou
             MX           tau    = dt * alpha;
             MX           xs = X(Slice(), k) + V(Slice(), k) * tau + 0.5 * A(Slice(), k) * tau * tau;
             MX           vs = V(Slice(), k) + A(Slice(), k) * tau;
-            MX           wheel = wheel_speeds_ca(xs(2), vs(0), vs(1), vs(2));
+            if (speed_limited_interval)
+            {
+                opti.subject_to(vs(0) * vs(0) + vs(1) * vs(1) <=
+                                ZONE2_ZONE3_BOUNDARY_SPEED_LIMIT *
+                                        ZONE2_ZONE3_BOUNDARY_SPEED_LIMIT);
+            }
+            MX wheel = wheel_speeds_ca(xs(2), vs(0), vs(1), vs(2));
             opti.subject_to(opti.bounded(-MAX_WHEEL_SPEED, wheel, MAX_WHEEL_SPEED));
             opti.subject_to(opti.bounded(-kWheelAccelConstraintLimit * sub_dt,
                                          wheel - previous_wheel,
@@ -733,7 +792,7 @@ BranchSolveResult solve_branch(int trajectory_idx, const BranchSpec& branch, dou
 
     MX xyz_smoothness = sumsqr(A(Slice(0, 3), Slice()));
     MX cost           = T + H_DOWN_ACCEL_PEAK_WEIGHT * h_down_accel_peak +
-              kLateYawPenaltyWeight * late_yaw_cost + 1e-9 * xyz_smoothness;
+                        kLateYawPenaltyWeight * late_yaw_cost + 1e-9 * xyz_smoothness;
     opti.minimize(cost);
 
     const auto guess_nodes     = initial_state_nodes(trajectory_idx, branch);

@@ -132,6 +132,14 @@ COLLISION_EXPANSION = 0.05  # 5cm
 HALF_L_EXPANDED = HALF_L + COLLISION_EXPANSION
 HALF_W_EXPANDED = HALF_W + COLLISION_EXPANSION
 
+# Zone2/Zone3 交界速度限制。这里沿用膨胀 footprint 作为“车处于交界”的判定口径：
+# 当前后方向 footprint 同时覆盖 Zone2 和 Zone2 右侧的 Zone3 时，限制平动速度。
+ZONE2_ZONE3_BOUNDARY_SPEED_LIMIT = 1.0
+ZONE2_ZONE3_BOUNDARY_CENTER_X_MIN = ZONE2.x_max - HALF_L_EXPANDED
+ZONE2_ZONE3_BOUNDARY_CENTER_X_MAX = ZONE2.x_max + HALF_L_EXPANDED
+ZONE2_ZONE3_BOUNDARY_CORRIDOR_X_MIN = ZONE2_ZONE3_BOUNDARY_CENTER_X_MIN - 0.05
+ZONE2_ZONE3_BOUNDARY_CORRIDOR_X_MAX = 11.43
+
 # ============================================================
 # 障碍物
 # ============================================================

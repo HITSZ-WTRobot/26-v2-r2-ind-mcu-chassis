@@ -26,6 +26,8 @@ from config import (
     THIN_OBS_Y_MIN,
     ZONE1,
     ZONE2,
+    ZONE2_ZONE3_BOUNDARY_CORRIDOR_X_MAX,
+    ZONE2_ZONE3_BOUNDARY_CORRIDOR_X_MIN,
     ZONE3,
     ZONE4,
 )
@@ -60,6 +62,7 @@ class SafeCorridor:
     yaw_max_deg: float
     certificate: Rect
     requires_h_03: bool = False
+    limits_zone2_zone3_boundary_speed: bool = False
 
     def contains_state(
         self,
@@ -99,13 +102,25 @@ CORRIDORS: dict[str, SafeCorridor] = {
     "zone2_top0": SafeCorridor(
         "zone2_top0",
         x_min=8.50,
-        x_max=11.43,
+        x_max=ZONE2_ZONE3_BOUNDARY_CORRIDOR_X_MIN,
         y_min=5.35,
         y_max=5.45,
         yaw_min_deg=0.0,
         yaw_max_deg=0.0,
         certificate=FREE_CERT_ZONE2_TOP,
         requires_h_03=True,
+    ),
+    "zone2_z3_boundary": SafeCorridor(
+        "zone2_z3_boundary",
+        x_min=ZONE2_ZONE3_BOUNDARY_CORRIDOR_X_MIN,
+        x_max=ZONE2_ZONE3_BOUNDARY_CORRIDOR_X_MAX,
+        y_min=5.35,
+        y_max=5.45,
+        yaw_min_deg=0.0,
+        yaw_max_deg=0.0,
+        certificate=FREE_CERT_ZONE2_TOP,
+        requires_h_03=True,
+        limits_zone2_zone3_boundary_speed=True,
     ),
     "right_descend": SafeCorridor(
         "right_descend",
@@ -184,6 +199,7 @@ CORRIDORS: dict[str, SafeCorridor] = {
 PHASE_ORDER = [
     "zone4_approach",
     "zone2_top0",
+    "zone2_z3_boundary",
     "right_descend",
     "mid_left",
     "finish",
@@ -242,27 +258,76 @@ def point_in_free_space_strict(
 
 def footprint_intersects_zone2(x: float, y: float, yaw_deg: float) -> bool:
     """Exact inflated-footprint/Zone2 intersection predicate for h/yaw rules."""
+    return footprint_intersects_rect(
+        x,
+        y,
+        yaw_deg,
+        ZONE2.x_min,
+        ZONE2.x_max,
+        ZONE2.y_min,
+        ZONE2.y_max,
+    )
+
+
+def footprint_straddles_zone2_zone3_boundary(x: float, y: float, yaw_deg: float) -> bool:
+    """Return true when the inflated footprint covers both sides of the Zone2/Zone3 interface."""
+    if not footprint_intersects_zone2(x, y, yaw_deg):
+        return False
+
+    right_of_zone2 = footprint_intersects_rect(
+        x,
+        y,
+        yaw_deg,
+        ZONE2.x_max,
+        ZONE3.x_max,
+        ZONE2.y_min,
+        ZONE2.y_max,
+    )
+    below_zone2 = footprint_intersects_rect(
+        x,
+        y,
+        yaw_deg,
+        max(ZONE2.x_min, ZONE3.x_min),
+        ZONE2.x_max,
+        ZONE3.y_min,
+        ZONE2.y_min,
+    )
+    return right_of_zone2 or below_zone2
+
+
+def footprint_intersects_rect(
+    x: float,
+    y: float,
+    yaw_deg: float,
+    x_min: float,
+    x_max: float,
+    y_min: float,
+    y_max: float,
+) -> bool:
     points = footprint_sample_points(x, y, yaw_deg)
-    if any(ZONE2.contains(float(px), float(py)) for px, py in points):
+    if any(
+        _inside_rect_closed(float(px), float(py), x_min, x_max, y_min, y_max, 0.0)
+        for px, py in points
+    ):
         return True
 
     poly = footprint_polygon(x, y, yaw_deg)
-    zone2_poly = np.array(
+    rect_poly = np.array(
         [
-            [ZONE2.x_min, ZONE2.y_min],
-            [ZONE2.x_max, ZONE2.y_min],
-            [ZONE2.x_max, ZONE2.y_max],
-            [ZONE2.x_min, ZONE2.y_max],
+            [x_min, y_min],
+            [x_max, y_min],
+            [x_max, y_max],
+            [x_min, y_max],
         ],
         dtype=float,
     )
-    if any(_point_in_convex_polygon(corner, poly, include_boundary=True) for corner in zone2_poly):
+    if any(_point_in_convex_polygon(corner, poly, include_boundary=True) for corner in rect_poly):
         return True
 
     return any(
-        _segments_intersect(foot_a, foot_b, zone_a, zone_b)
+        _segments_intersect(foot_a, foot_b, rect_a, rect_b)
         for foot_a, foot_b in _polygon_edges(poly)
-        for zone_a, zone_b in _polygon_edges(zone2_poly)
+        for rect_a, rect_b in _polygon_edges(rect_poly)
     )
 
 

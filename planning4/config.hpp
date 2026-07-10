@@ -87,6 +87,14 @@ inline constexpr double COLLISION_EXPANSION = 0.05; // 5cm
 inline constexpr double HALF_L_EXPANDED = HALF_L + COLLISION_EXPANSION;
 inline constexpr double HALF_W_EXPANDED = HALF_W + COLLISION_EXPANSION;
 
+// Zone2/Zone3 交界速度限制。沿用膨胀 footprint 作为“车处于交界”的判定口径。
+inline constexpr double ZONE2_ZONE3_BOUNDARY_SPEED_LIMIT    = 1.0;
+inline constexpr double ZONE2_ZONE3_BOUNDARY_CENTER_X_MIN   = ZONE2.x_max - HALF_L_EXPANDED;
+inline constexpr double ZONE2_ZONE3_BOUNDARY_CENTER_X_MAX   = ZONE2.x_max + HALF_L_EXPANDED;
+inline constexpr double ZONE2_ZONE3_BOUNDARY_CORRIDOR_X_MIN = ZONE2_ZONE3_BOUNDARY_CENTER_X_MIN -
+                                                              0.05;
+inline constexpr double ZONE2_ZONE3_BOUNDARY_CORRIDOR_X_MAX = 11.43;
+
 // ============================================================
 // 障碍物
 // ============================================================

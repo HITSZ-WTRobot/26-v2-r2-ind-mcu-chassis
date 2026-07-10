@@ -19,6 +19,7 @@ from config import (
     MAX_WHEEL_SPEED,
     SAMPLE_DT,
     ZONE2_REQUIRED_H,
+    ZONE2_ZONE3_BOUNDARY_SPEED_LIMIT,
     all_trajectory_indices,
     end_point_for_trajectory,
     start_point_for_trajectory,
@@ -28,6 +29,7 @@ from branch_specs import branches_for_trajectory, certify_start_corridors
 from geometry import (
     footprint_collision_free,
     footprint_intersects_zone2,
+    footprint_straddles_zone2_zone3_boundary,
 )
 from mecanum import wheel_limit_report, wheel_speeds_np
 
@@ -49,6 +51,7 @@ def verify_all(results) -> bool:
     all_errors += _check_wheel_constraints(results)
     all_errors += _check_limit_saturation(results)
     all_errors += _check_zone2(results)
+    all_errors += _check_zone2_zone3_boundary_speed(results)
     all_errors += _check_swept_collision(results)
 
     print("\n" + "=" * 60)
@@ -241,6 +244,40 @@ def _check_zone2(results) -> list[str]:
                     break
         print(f"  [OK] {name}: Zone2-contact samples checked = {in_zone2_count}")
     _print_status("Zone2 yaw=0/h 约束", errors)
+    return errors
+
+
+def _check_zone2_zone3_boundary_speed(results) -> list[str]:
+    errors: list[str] = []
+    for name, r in results.items():
+        if not r.success:
+            continue
+        boundary_count = 0
+        max_speed = 0.0
+        max_state = None
+        for state in _sample_states_for_swept_check(r.s_array):
+            x, y, yaw = map(float, state[:3])
+            if footprint_straddles_zone2_zone3_boundary(x, y, yaw):
+                boundary_count += 1
+                speed = math.hypot(float(state[4]), float(state[5]))
+                if speed > max_speed:
+                    max_speed = speed
+                    max_state = state
+        if boundary_count == 0:
+            errors.append(f"  [FAIL] {name}: no Zone2/Zone3 boundary samples found")
+            continue
+        print(
+            f"  [INFO] {name}: Zone2/Zone3 boundary samples={boundary_count}, "
+            f"max planar speed={max_speed:.6f}"
+        )
+        if max_speed > ZONE2_ZONE3_BOUNDARY_SPEED_LIMIT + 2e-3:
+            assert max_state is not None
+            errors.append(
+                f"  [FAIL] {name}: Zone2/Zone3 boundary speed {max_speed:.6f} > "
+                f"{ZONE2_ZONE3_BOUNDARY_SPEED_LIMIT:.3f} at "
+                f"x={float(max_state[0]):.3f}, y={float(max_state[1]):.3f}"
+            )
+    _print_status("Zone2/Zone3 交界速度限制", errors)
     return errors
 
 

@@ -80,6 +80,7 @@ The verifier checks:
 - The exact `master/path_mecanum4` wheel-speed transform.
 - Wheel speed limit `160 rad/s` and wheel acceleration limit `60 rad/s^2`.
 - Zone2 `yaw=0deg` and `h=0.25`.
+- Zone2/Zone3 boundary planar speed no greater than `1.0 m/s`.
 - Swept inflated-footprint collision samples between exported trajectory points.
 - At least 75% of trajectory time near wheel speed or wheel acceleration limits.
 
