@@ -58,7 +58,7 @@ void Step::prepare(const chassis::Posture& stepTargetPos,
         auto& s  = Device::Switch::infrared_switch;
         switches = { &s[0], &s[1], &s[2], &s[3] };
 
-        compensation_velocity_ = { 0.2, 0, 0 };
+        compensation_velocity_ = { 0.4, 0, 0 };
     }
     else
     {
@@ -68,7 +68,7 @@ void Step::prepare(const chassis::Posture& stepTargetPos,
         auto& s  = Device::Switch::infrared_switch;
         switches = { &s[3], &s[2], &s[1], &s[0] };
 
-        compensation_velocity_ = { -0.2, 0, 0 };
+        compensation_velocity_ = { -0.4, 0, 0 };
     }
 }
 
@@ -915,8 +915,8 @@ void Step::update()
             // 离地判定, 前侧未触发
             front_->setGrounding(false);
         }
-        // 前腿出去
-        if (downFrontDeployTriggered())
+        // 前腿出去, 保护：底盘状态必须是在等待前轮放下
+        if (downFrontDeployTriggered() && chassis_state_ == ChassisState::Down2_WaitFrontDeploy)
         {
             if (!moveLift(front_, stepDownTransition2Position(), StepDownLimit))
                 return;
@@ -1017,7 +1017,7 @@ void Step::update()
             // 离地判定
             rear_->setGrounding(false);
         }
-        if (downRearDeployTriggered())
+        if (downRearDeployTriggered() && chassis_state_ == ChassisState::Down3_WaitRearDeploy)
         {
             if (!moveLift(rear_, stepDownTransition2Position(), NoloadLimit))
                 return;
