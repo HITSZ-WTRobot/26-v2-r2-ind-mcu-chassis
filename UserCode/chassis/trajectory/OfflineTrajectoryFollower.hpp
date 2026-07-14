@@ -60,8 +60,10 @@ public:
         // 4. 计算首个轨迹点
         const auto& [x, y, yaw, h, dx, dy, dyaw, dh] = points[0];
 
-        chassis::Posture        p_ref = mirrorPosture(x, y, yaw);
-        const chassis::Velocity v_ref = mirrorVelocity(dx, dy, dyaw);
+        chassis::Posture        p_ref =
+                mirror ? chassis::Posture{ x, -y, -yaw } : chassis::Posture{ x, y, yaw };
+        const chassis::Velocity v_ref =
+                mirror ? chassis::Velocity{ dx, -dy, -dyaw } : chassis::Velocity{ dx, dy, dyaw };
 
         const auto [wx, wy, wyaw] = chassis_slave_.postureInWorld();
         const float offset = static_cast<float>(std::lround((wyaw - p_ref.yaw) / 360.0f)) * 360.0f;
