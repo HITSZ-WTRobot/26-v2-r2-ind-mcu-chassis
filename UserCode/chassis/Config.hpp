@@ -123,7 +123,7 @@ constexpr float UpR1EndHeight          = 0.173f; // R1 动作结束后 lift 恢�
 
 /// 上R1台阶终点相对于 stepTargetPos 的位姿偏移
 /// 即登上 R1 后车体中心在台阶参考系下的位置
-constexpr chassis::Posture UpR1EndRelativePos = { .x = 0.45f, .y = 0.0f, .yaw = 0.0f };
+constexpr chassis::Posture UpR1EndRelativePos = { .x = 0.60f, .y = 0.0f, .yaw = 0.0f };
 
 constexpr float CalibrationOffsetAngle = LiftOffset / GearRadius / M_PI * 180.0f;
 
