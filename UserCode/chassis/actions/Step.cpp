@@ -221,6 +221,17 @@ float Step::stepDownTransition2Position() const
         return Position::StepTransition2Down200;
     }
 }
+float Step::stepDownTransition2PositionR() const
+{
+    switch (height_)
+    {
+    case Height::Step400:
+        return Position::StepTransition2Down400R;
+    case Height::Step200:
+    default:
+        return Position::StepTransition2Down200R;
+    }
+}
 
 float Step::selectedFinalPosition() const
 {
@@ -961,7 +972,7 @@ void Step::update()
         if (upRearRetractTriggered() &&
             (front_state_ == LiftState::Done || front_state_ == LiftState::Up6_WaitRestoreNormal))
         {
-            if (!moveLift(rear_, Position::StepTransitionUpSecond, StepDownLimit))
+            if (!moveLift(rear_, Position::StepTransitionUpSecond, NoloadLimit))
                 return;
             rear_->setGrounding(false);
             if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)
@@ -1019,7 +1030,7 @@ void Step::update()
         }
         if (downRearDeployTriggered() && chassis_state_ == ChassisState::Down3_WaitRearDeploy)
         {
-            if (!moveLift(rear_, stepDownTransition2Position(), NoloadLimit))
+            if (!moveLift(rear_, stepDownTransition2PositionR(), StepDownLimit))
                 return;
             if constexpr (ProjectParts::EnableStepInfraredSwitchLogic)
                 Chassis::ctrl->hold();

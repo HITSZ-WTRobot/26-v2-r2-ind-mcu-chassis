@@ -105,20 +105,22 @@ namespace Position
 {
 using Lift::LiftMin;
 
-constexpr float Normal                 = 0.008f; // 行进默认保持高度 unit m
-constexpr float StepTransitionUpFirst  = -0.010f;
-constexpr float StepTransitionUpSecond = -0.001f;
-constexpr float StepTransitionUp       = 0.006f; // 上台阶过程中的过渡高度 unit m
-constexpr float StepTransitionDown     = 0.003f; // 下台阶过程中的过渡高度 unit m
-constexpr float StepTransition2Down200 = 0.200f; // 下 200 台阶
-constexpr float StepTransition2Down400 = 0.400f; // 比 400mm 台阶略高 unit m
-constexpr float StepTransition2DownR1  = 0.418f; // 比 400mm 台阶略高 unit m
-constexpr float StepUp200              = 0.213f; // 比 200mm 台阶略高 unit m
-constexpr float StepUp400              = 0.413f; // 比 400mm 台阶略高 unit m
-constexpr float StepFinalLow           = Normal; // 0x50..0x5F 台阶动作结束低底盘高度 unit m
-constexpr float StepFinalHigh          = 0.205f; // 0x50..0x5F 台阶动作结束高底盘高度 unit m
-constexpr float UpR1                   = 0.421f; // 比 R1 的台阶高，在最后阶段 unit m
-constexpr float UpR1EndHeight          = 0.173f; // R1 动作结束后 lift 恢复高度 unit m
+constexpr float Normal                  = 0.008f; // 行进默认保持高度 unit m
+constexpr float StepTransitionUpFirst   = -0.010f;
+constexpr float StepTransitionUpSecond  = -0.001f;
+constexpr float StepTransitionUp        = 0.006f; // 上台阶过程中的过渡高度 unit m
+constexpr float StepTransitionDown      = 0.003f; // 下台阶过程中的过渡高度 unit m
+constexpr float StepTransition2Down200  = 0.200f; // 下 200 台阶
+constexpr float StepTransition2Down400  = 0.400f; // 比 400mm 台阶略高 unit m
+constexpr float StepTransition2Down200R = 0.190f; // 下 200 台阶
+constexpr float StepTransition2Down400R = 0.390f; // 比 400mm 台阶略高 unit m
+constexpr float StepTransition2DownR1   = 0.418f; // 比 400mm 台阶略高 unit m
+constexpr float StepUp200               = 0.213f; // 比 200mm 台阶略高 unit m
+constexpr float StepUp400               = 0.413f; // 比 400mm 台阶略高 unit m
+constexpr float StepFinalLow            = Normal; // 0x50..0x5F 台阶动作结束低底盘高度 unit m
+constexpr float StepFinalHigh           = 0.205f; // 0x50..0x5F 台阶动作结束高底盘高度 unit m
+constexpr float UpR1                    = 0.421f; // 比 R1 的台阶高，在最后阶段 unit m
+constexpr float UpR1EndHeight           = 0.173f; // R1 动作结束后 lift 恢复高度 unit m
 } // namespace Position
 
 /// 上R1台阶终点相对于 stepTargetPos 的位姿偏移

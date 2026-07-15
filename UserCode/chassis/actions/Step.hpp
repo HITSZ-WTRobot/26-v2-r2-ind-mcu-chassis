@@ -280,6 +280,7 @@ private:
 
     [[nodiscard]] float stepUpPosition() const;
     [[nodiscard]] float stepDownTransition2Position() const;
+    [[nodiscard]] float stepDownTransition2PositionR() const;
 
     [[nodiscard]] float selectedFinalPosition() const;
 
