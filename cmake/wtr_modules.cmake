@@ -23,6 +23,8 @@ set(WTR_MANAGED_PACKAGE_DIRS
     Modules/VelocityProfile/SCurve
     Modules/BasicComponents/libs/control/pid_pd
     Modules/ChassisController/Controller/Master
+    Modules/BasicComponents/libs/utils/ring_buffer
+    Modules/ChassisController/Controller/Slave
     Modules/BasicComponents/libs/math/LinearAlgebra
     Modules/BasicComponents/libs/math/EKF
     Modules/BasicComponents/services/watchdog
@@ -33,7 +35,6 @@ set(WTR_MANAGED_PACKAGE_DIRS
     Modules/BasicComponents/libs/utils/deque
     Modules/ChassisController/Localization/EKF
     Modules/ChassisController/Localization/JustEncoder
-    Modules/BasicComponents/libs/utils/ring_buffer
     Modules/BasicComponents/bsp/can_driver
     Modules/MotorDrivers/motors/DJI
     Modules/BasicComponents/libs/utils/fixed_map
@@ -46,7 +47,6 @@ set(WTR_MANAGED_PACKAGE_DIRS
     Modules/BasicComponents/bsp/gpio_driver
     Modules/BasicComponents/libs/utils/crc
     Modules/BasicComponents/libs/traits
-    Modules/ChassisController/Controller/Slave
 )
 
 foreach(_wtr_package_dir IN LISTS WTR_MANAGED_PACKAGE_DIRS)
@@ -62,6 +62,7 @@ endforeach()
 
 set(WTR_DIRECT_PACKAGE_TARGETS
     Chassis::ControllerMaster
+    Chassis::ControllerSlave
     ChassisLocalization::EKF
     ChassisLocalization::JustEncoder
     MotorDrivers::Controller
@@ -79,7 +80,6 @@ set(WTR_DIRECT_PACKAGE_TARGETS
     services::Watchdog
     traits
     utils
-    Chassis::ControllerSlave
 )
 
 set(WTR_RESOLVED_PACKAGE_TARGETS
@@ -91,6 +91,8 @@ set(WTR_RESOLVED_PACKAGE_TARGETS
     VelocityProfile::SCurve
     libs::PID_PD
     Chassis::ControllerMaster
+    libs::RingBuffer
+    Chassis::ControllerSlave
     Math::LinearAlgebra
     Math::EKF
     services::Watchdog
@@ -101,7 +103,6 @@ set(WTR_RESOLVED_PACKAGE_TARGETS
     libs::Deque
     ChassisLocalization::EKF
     ChassisLocalization::JustEncoder
-    libs::RingBuffer
     bsp::CANDriver
     MotorDrivers::DJI
     libs::FixedMap
@@ -114,7 +115,6 @@ set(WTR_RESOLVED_PACKAGE_TARGETS
     bsp::GPIO_Driver
     libs::CRC
     traits
-    Chassis::ControllerSlave
     FreeRTOS
     stm32cubemx
 )

@@ -168,18 +168,18 @@ void motor_grip_init()
     if constexpr (!ProjectParts::EnableGrip)
         return;
 
-    Motor::grip_arm  = new motors::DMMotor({
-             .hcan               = &hcan2,
-             .id0                = 0x09U,
-             .type               = motors::DMMotor::Type::J4310_2EC,
-             .mode               = motors::DMMotor::Mode::Vel,
-             .pos_max_rad        = 3.14159,
-             .vel_max_rad        = 25,
-             .tor_max            = 12,
-             .default_angle_zero = Grip::Config::Motor::ArmAngleZeroDeg,
-             .auto_zero          = false,
-             .reverse            = false,
-             .reduction_rate     = 1.0f,
+    Motor::grip_arm = new motors::DMMotor({
+            .hcan               = &hcan2,
+            .id0                = 0x09U,
+            .type               = motors::DMMotor::Type::J4310_2EC,
+            .mode               = motors::DMMotor::Mode::Vel,
+            .pos_max_rad        = 3.14159,
+            .vel_max_rad        = 25,
+            .tor_max            = 12,
+            .default_angle_zero = Grip::Config::Motor::ArmAngleZeroDeg,
+            .auto_zero          = false,
+            .reverse            = false,
+            .reduction_rate     = 1.0f,
     });
 }
 
